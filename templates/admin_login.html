@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEJAPASS — Login Staf</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tiro+Gurmukhi&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background:
+        radial-gradient(circle at 8% 10%, rgba(230, 0, 0, 0.05), transparent 36%),
+        radial-gradient(circle at 92% 90%, rgba(110, 11, 11, 0.07), transparent 40%),
+        #f2f4f7;
+    }
+    .font-tiro {
+      font-family: "Tiro Gurmukhi", serif;
+    }
+    .maroon-panel {
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(155deg, #6e0b0b 0%, #480505 100%);
+      background-size: 18px 18px, 100% 100%;
+    }
+    .bg-maroon-active {
+      background-color: #7a0a0a;
+    }
+    .bg-brand-red {
+      background-color: #e60000;
+    }
+    .bg-brand-red:hover {
+      background-color: #c20000;
+    }
+    .text-brand-red {
+      color: #e60000;
+    }
+    .text-maroon {
+      color: #7a0a0a;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900 flex flex-col">
+
+  <!-- Navbar Atas -->
+  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-10 pt-3">
+    <nav class="mx-auto w-full max-w-6xl xl:max-w-7xl rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <!-- Brand & Katalog -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <a href="/" class="flex items-center gap-2.5 group">
+              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-red font-tiro text-xl text-white shadow-sm transition group-hover:scale-105">
+                M
+              </span>
+              <span class="font-tiro text-2xl tracking-wide text-slate-950 leading-none">
+                MEJA<span class="text-brand-red">PASS</span>
+              </span>
+            </a>
+            <span class="hidden sm:inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              STAFF PORTAL
+            </span>
+          </div>
+
+          <a
+            href="/"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon"
+          >
+            <span>←</span>
+            <span>Katalog</span>
+          </a>
+        </div>
+
+        <!-- Switcher Peran: Admin Kasir | Admin Lapangan | Dapur -->
+        <div
+          role="tablist"
+          aria-label="Pilih Peran Staf"
+          class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200/80 md:min-w-[420px]"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-role-tab="kasir"
+            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap cursor-pointer"
+          >
+            <span class="role-dot h-1.5 w-1.5 rounded-full"></span>
+            <span>Admin Kasir</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-role-tab="lapangan"
+            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap cursor-pointer"
+          >
+            <span class="role-dot h-1.5 w-1.5 rounded-full"></span>
+            <span>Admin Lapangan</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-role-tab="dapur"
+            class="role-tab flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition whitespace-nowrap cursor-pointer"
+          >
+            <span class="role-dot h-1.5 w-1.5 rounded-full"></span>
+            <span>Dapur</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Area Utama -->
+  <main class="flex flex-1 flex-col items-center justify-center px-3 sm:px-6 lg:px-10 py-6">
+    {% if error %}
+      <div class="mb-4 w-full max-w-6xl xl:max-w-7xl rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-xs font-semibold text-red-700 shadow-sm">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-4 w-full max-w-6xl xl:max-w-7xl space-y-2">
+          {% for category, msg in messages %}
+            <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-xs font-semibold text-red-700 shadow-sm">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Kartu Split Panel Utama (Proporsi 5 : 7 mulai dari md/768px) -->
+    <div class="w-full max-w-6xl xl:max-w-7xl overflow-hidden rounded-[28px] border border-slate-200/90 bg-white shadow-[0_20px_55px_rgba(15,23,42,0.08)]">
+      <div class="grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
+
+        <!-- SISI KIRI: Panel Informasi Marun Hangat (5 Kolom di Desktop) -->
+        <aside class="maroon-panel relative hidden md:col-span-5 md:flex flex-col justify-between p-8 lg:p-11 text-white border-t-4 border-[#e60000] min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/20 px-3 py-1 text-[11px] font-semibold text-red-100">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              Cloud Turso Aktif
+            </span>
+            <span id="roleBadge" class="rounded-full border border-red-300/25 bg-red-950/60 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-red-200">
+              ROLE: KASIR
+            </span>
+          </div>
+
+          <div class="my-6 space-y-5">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-widest text-red-300">
+                Workspace Operasional
+              </p>
+              <h2 id="panelTitle" class="mt-2 text-2xl lg:text-4xl font-extrabold tracking-tight leading-tight">
+                Dashboard Admin Kasir
+              </h2>
+              <p id="panelDesc" class="mt-3 text-xs lg:text-sm leading-relaxed text-red-100/85">
+                Kelola verifikasi pembayaran tunai/QRIS, cetak &amp; cek nota pesanan, pantau rekap transaksi harian, serta atur stok menu kedai.
+              </p>
+            </div>
+
+            <!-- Modul Hak Akses -->
+            <div class="rounded-2xl border border-white/15 bg-black/20 p-4 lg:p-5 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-red-100">Hak Akses &amp; Modul Utama</span>
+                <span id="panelRoute" class="font-mono text-[11px] text-red-200 bg-black/25 px-2.5 py-0.5 rounded-md">/admin</span>
+              </div>
+              <ul id="panelFeatures" class="space-y-2 text-xs text-red-50/90">
+                <li class="flex items-center gap-2.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#ff4d4d] shrink-0"></span>
+                  <span>Verifikasi pembayaran tunai &amp; konfirmasi status LUNAS</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#ff4d4d] shrink-0"></span>
+                  <span>Kelola katalog menu, harga, dan tautan foto Google Drive</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#ff4d4d] shrink-0"></span>
+                  <span>Pantau antrean meja aktif &amp; ringkasan omzet shift</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-white/15 pt-4 text-xs text-red-200/80">
+            <div>
+              <span class="block text-[10px] uppercase tracking-wider text-red-300/70">Registrasi Staf Baru</span>
+              <span class="font-semibold text-white">Wajib memakai Token Rahasia Kedai</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] uppercase tracking-wider text-red-300/70">Kapasitas Meja</span>
+              <span class="font-semibold text-white">Meja 01 – 30</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- SISI KANAN: Form Masuk & Buat Akun (7 Kolom di Desktop) -->
+        <section class="w-full min-w-0 md:col-span-7 flex flex-col justify-center bg-white p-6 sm:p-10 lg:p-14">
+          <div class="mx-auto w-full max-w-md">
+            <!-- Header Brand -->
+            <div class="text-center">
+              <h1 class="font-tiro text-4xl sm:text-[42px] tracking-wide text-slate-950 leading-none">
+                MEJA<span class="text-brand-red">PASS</span>
+              </h1>
+              <p id="formRoleSubtitle" class="mt-2 text-xs sm:text-sm font-semibold text-slate-500">
+                Akses Staf • Admin Kasir
+              </p>
+            </div>
+
+            <!-- Switcher Mode: Masuk Akun | Buat Akun Staf -->
+            <div class="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1 border border-slate-200/80">
+              <button
+                type="button"
+                id="tabModeLogin"
+                class="rounded-lg py-2 text-xs font-bold transition cursor-pointer"
+              >
+                Masuk Akun
+              </button>
+              <button
+                type="button"
+                id="tabModeRegister"
+                class="rounded-lg py-2 text-xs font-bold transition cursor-pointer"
+              >
+                Buat Akun Staf
+              </button>
+            </div>
+
+            <!-- FORM MASUK -->
+            <form id="loginForm" method="POST" action="/admin/login" class="fade-in mt-6 space-y-4">
+              <input type="hidden" id="loginRoleInput" name="role" value="{{ role or 'kasir' }}" />
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Email Staf</label>
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  autocomplete="email"
+                  placeholder="contoh: kasir01@gmail.com"
+                  value="{{ email or '' }}"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-bold text-slate-700">Password</label>
+                  <button
+                    type="button"
+                    id="forgotPwdBtn"
+                    class="text-[11px] font-semibold text-slate-500 hover:text-maroon hover:underline cursor-pointer"
+                  >
+                    Lupa Kata Sandi?
+                  </button>
+                </div>
+                <div class="relative">
+                  <input
+                    type="password"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Masukkan password akun"
+                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-16 py-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  />
+                  <button
+                    type="button"
+                    class="toggle-pwd absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                  >
+                    Lihat
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="loginSubmitBtn"
+                class="mt-2 w-full rounded-xl bg-brand-red py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+              >
+                Masuk ke Dashboard
+              </button>
+
+              <p class="pt-1 text-center text-xs text-slate-500">
+                Staf baru belum terdaftar?
+                <button type="button" id="linkToRegister" class="font-bold text-maroon hover:underline cursor-pointer">
+                  Buat akun dengan token
+                </button>
+              </p>
+            </form>
+
+            <!-- FORM BUAT AKUN STAF -->
+            <form id="registerForm" method="POST" action="/admin/register" class="fade-in hidden mt-6 space-y-3.5">
+              <input type="hidden" id="registerRoleInput" name="role" value="{{ role or 'kasir' }}" />
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Email Staf (@gmail.com)</label>
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  placeholder="masukkan email wajib @gmail.com"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Password Baru</label>
+                <div class="relative">
+                  <input
+                    type="password"
+                    name="password"
+                    required
+                    placeholder="Minimal 6 karakter"
+                    class="pwd-field w-full rounded-xl border border-slate-200 bg-slate-50 pl-4 pr-16 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                  />
+                  <button
+                    type="button"
+                    class="toggle-pwd absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                  >
+                    Lihat
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Token Rahasia Kedai</label>
+                <input
+                  type="text"
+                  name="reg_token"
+                  required
+                  placeholder="Masukkan token rahasia"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#7a0a0a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a0a0a]/15"
+                />
+              </div>
+
+              <button
+                type="submit"
+                id="registerSubmitBtn"
+                class="mt-2 w-full rounded-xl bg-maroon-active hover:bg-[#5b0606] py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+              >
+                Daftarkan Akun Staf
+              </button>
+
+              <p class="pt-1 text-center text-xs text-slate-500">
+                Sudah punya akun aktif?
+                <button type="button" id="linkToLogin" class="font-bold text-brand-red hover:underline cursor-pointer">
+                  Kembali ke Halaman Masuk
+                </button>
+              </p>
+            </form>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const ROLE_CONFIG = {
+      kasir: {
+        badge: "ROLE: KASIR",
+        title: "Dashboard Admin Kasir",
+        desc: "Kelola verifikasi pembayaran tunai/QRIS, cetak & cek nota pesanan, pantau rekap transaksi harian, serta atur stok menu kedai.",
+        route: "/admin",
+        sub: "Akses Staf • Admin Kasir",
+        features: [
+          "Verifikasi pembayaran tunai & konfirmasi status LUNAS",
+          "Kelola katalog menu, harga, dan tautan foto Google Drive",
+          "Pantau antrean meja aktif & ringkasan omzet shift"
+        ]
+      },
+      lapangan: {
+        badge: "ROLE: LAPANGAN",
+        title: "Kontrol Admin Lapangan",
+        desc: "Pantau status real-time Meja 01–30, kelola daftar tunggu (waitlist) pelanggan, dan bantu penempatan meja kosong secara cepat.",
+        route: "/lapangan",
+        sub: "Akses Staf • Admin Lapangan",
+        features: [
+          "Ubah status meja (Kosong, Terisi, Reservasi) secara instan",
+          "Kelola antrean waitlist pelanggan saat jam ramai kedai",
+          "Sinkronisasi langsung dengan layar kasir dan katalog meja"
+        ]
+      },
+      dapur: {
+        badge: "ROLE: DAPUR",
+        title: "Layar Antrean Dapur",
+        desc: "Terima tiket pesanan yang sudah terkonfirmasi, cek catatan khusus per menu, dan tandai pesanan selesai dimasak.",
+        route: "/dapur",
+        sub: "Akses Staf • Staf Dapur",
+        features: [
+          "Tampilan tiket pesanan masuk berurutan sesuai waktu order",
+          "Sorotan catatan khusus pelanggan (pedas, es dipisah, dll.)",
+          "Update status memasak hingga siap diantar ke meja"
+        ]
+      }
+    };
+
+    const roleTabs = document.querySelectorAll(".role-tab");
+    const roleBadge = document.getElementById("roleBadge");
+    const panelTitle = document.getElementById("panelTitle");
+    const panelDesc = document.getElementById("panelDesc");
+    const panelRoute = document.getElementById("panelRoute");
+    const panelFeatures = document.getElementById("panelFeatures");
+    const formRoleSubtitle = document.getElementById("formRoleSubtitle");
+    const loginRoleInput = document.getElementById("loginRoleInput");
+    const registerRoleInput = document.getElementById("registerRoleInput");
+
+    const tabModeLogin = document.getElementById("tabModeLogin");
+    const tabModeRegister = document.getElementById("tabModeRegister");
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+    const linkToRegister = document.getElementById("linkToRegister");
+    const linkToLogin = document.getElementById("linkToLogin");
+
+    function selectRole(roleKey) {
+      const cfg = ROLE_CONFIG[roleKey] ? roleKey : "kasir";
+      const data = ROLE_CONFIG[cfg];
+
+      loginRoleInput.value = cfg;
+      registerRoleInput.value = cfg;
+      roleBadge.textContent = data.badge;
+      panelTitle.textContent = data.title;
+      panelDesc.textContent = data.desc;
+      panelRoute.textContent = data.route;
+      formRoleSubtitle.textContent = data.sub;
+
+      panelFeatures.innerHTML = data.features
+        .map(
+          (item) => `
+          <li class="flex items-center gap-2.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-[#ff4d4d] shrink-0"></span>
+            <span>${item}</span>
+          </li>`
+        )
+        .join("");
+
+      roleTabs.forEach((btn) => {
+        const active = btn.dataset.roleTab === cfg;
+        const dot = btn.querySelector(".role-dot");
+        btn.classList.toggle("bg-maroon-active", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("shadow-sm", active);
+        btn.classList.toggle("text-slate-600", !active);
+        btn.classList.toggle("hover:text-slate-950", !active);
+        if (dot) {
+          dot.classList.toggle("bg-[#ff5252]", active);
+          dot.classList.toggle("bg-slate-300", !active);
+        }
+      });
+    }
+
+    function setAuthMode(mode) {
+      const isLogin = mode === "login";
+      loginForm.classList.toggle("hidden", !isLogin);
+      registerForm.classList.toggle("hidden", isLogin);
+
+      tabModeLogin.classList.toggle("bg-white", isLogin);
+      tabModeLogin.classList.toggle("text-slate-900", isLogin);
+      tabModeLogin.classList.toggle("shadow-xs", isLogin);
+      tabModeLogin.classList.toggle("text-slate-500", !isLogin);
+
+      tabModeRegister.classList.toggle("bg-white", !isLogin);
+      tabModeRegister.classList.toggle("text-slate-900", !isLogin);
+      tabModeRegister.classList.toggle("shadow-xs", !isLogin);
+      tabModeRegister.classList.toggle("text-slate-500", isLogin);
+    }
+
+    document.querySelectorAll(".toggle-pwd").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = btn.parentElement.querySelector(".pwd-field");
+        if (!input) return;
+        const hidden = input.type === "password";
+        input.type = hidden ? "text" : "password";
+        btn.textContent = hidden ? "Sembunyi" : "Lihat";
+      });
+    });
+
+    roleTabs.forEach((btn) => btn.addEventListener("click", () => selectRole(btn.dataset.roleTab)));
+    tabModeLogin.addEventListener("click", () => setAuthMode("login"));
+    tabModeRegister.addEventListener("click", () => setAuthMode("register"));
+    linkToRegister.addEventListener("click", () => setAuthMode("register"));
+    linkToLogin.addEventListener("click", () => setAuthMode("login"));
+
+    document.getElementById("forgotPwdBtn").addEventListener("click", () => {
+      alert("Hubungi Admin Kasir utama untuk reset kata sandi akun staf MEJAPASS.");
+    });
+
+    selectRole(loginRoleInput.value || "kasir");
+    setAuthMode("{{ mode or 'login' }}");
+  </script>
+</body>
+</html>

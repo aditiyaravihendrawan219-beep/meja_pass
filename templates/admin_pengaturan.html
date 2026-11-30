@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}MEJAPASS — Pengaturan Kedai & Hak Akses{% endblock %}
+
+{% block content %}
+<style>
+  .kasir-bg {
+    background:
+      radial-gradient(circle at 6% 8%, rgba(230, 0, 0, 0.045), transparent 34%),
+      radial-gradient(circle at 94% 92%, rgba(110, 11, 11, 0.06), transparent 38%),
+      #f2f4f7;
+  }
+  .maroon-panel {
+    background:
+      radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(155deg, #6e0b0b 0%, #480505 100%);
+    background-size: 18px 18px, 100% 100%;
+  }
+  .bg-maroon-active {
+    background-color: #7a0a0a;
+  }
+  .bg-maroon-active:hover {
+    background-color: #5b0606;
+  }
+  .bg-brand-red {
+    background-color: #e60000;
+  }
+  .bg-brand-red:hover {
+    background-color: #c20000;
+  }
+  .text-brand-red {
+    color: #e60000;
+  }
+  .text-maroon {
+    color: #7a0a0a;
+  }
+</style>
+
+<div class="min-h-screen kasir-bg text-slate-900 flex flex-col justify-between">
+  <!-- NAVBAR ATAS -->
+  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 lg:px-8 pt-3">
+    <nav class="mx-auto w-full max-w-[1440px] rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <a href="{{ url_for('pages.dashboard_kasir') }}" class="flex items-center gap-2.5 group">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-red text-xl font-black text-white shadow-sm transition group-hover:scale-105">
+              M
+            </span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-2xl font-black tracking-tight text-slate-950 leading-none">
+                  MEJA<span class="text-brand-red">PASS</span>
+                </span>
+                <span class="rounded-md bg-[#7a0a0a] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                  {{ staff.role | replace('_', ' ') | upper }}
+                </span>
+              </div>
+              <p class="mt-0.5 text-[11px] font-semibold text-slate-500">
+                Pengaturan Sistem &amp; Otoritas • <span class="font-bold text-slate-800">{{ staff.email }}</span>
+              </p>
+            </div>
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="{{ url_for('pages.dashboard_kasir') }}"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-maroon"
+          >
+            ← Kembali ke Dashboard Kasir
+          </a>
+          <a
+            href="{{ url_for('pages.admin_logout') }}"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#7a0a0a] hover:bg-[#480505] px-4 py-2 text-xs font-extrabold text-white shadow-xs transition"
+          >
+            Logout
+          </a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-6 lg:px-8 py-5 space-y-5">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2">
+          {% for category, msg in messages %}
+            <div class="rounded-2xl border {{ 'border-emerald-200 bg-emerald-50 text-emerald-900' if category == 'success' else 'border-red-200 bg-red-50 text-red-900' }} px-4 py-3 text-xs font-bold">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- KIRI: PENGATURAN KEDAI & STRUK -->
+      <section class="lg:col-span-6 rounded-[24px] border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] space-y-4">
+        <div class="border-b border-slate-200 pb-3">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-maroon">Konfigurasi Operasional</span>
+          <h1 class="text-lg font-extrabold text-slate-900 mt-0.5">Identitas Kedai &amp; Struk Kasir</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Hanya dapat diubah oleh akun <b>Owner</b> dan <b>Kepala Admin</b>.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('pages.admin_pengaturan_page') }}" class="space-y-4">
+          <input type="hidden" name="action" value="save_store_settings" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-store-name" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Kedai / Outlet</label>
+              <input
+                id="cfg-store-name"
+                name="store_name"
+                type="text"
+                value="{{ settings.store_name }}"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:border-[#7a0a0a] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="cfg-qris-label" class="block text-xs font-bold text-slate-700 mb-1.5">Label QRIS Utama</label>
+              <input
+                id="cfg-qris-label"
+                name="qris_label"
+                type="text"
+                value="{{ settings.qris_label }}"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:border-[#7a0a0a] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="cfg-receipt-note" class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Footer Struk Kasir</label>
+            <input
+              id="cfg-receipt-note"
+              name="receipt_note"
+              type="text"
+              value="{{ settings.receipt_note }}"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 focus:border-[#7a0a0a] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div class="pt-1">
+            <button type="submit" class="rounded-xl bg-maroon-active px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">
+              Simpan Pengaturan Kedai
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- KANAN: TOKEN RAHASIA KEDAI -->
+      <section class="lg:col-span-6 rounded-[24px] border border-amber-200 bg-white p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Keamanan Pendaftaran Staf</span>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Token Rahasia Registrasi Staf</h2>
+          </div>
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-extrabold text-amber-900">KHUSUS OWNER</span>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Token ini dibutuhkan saat karyawan baru membuat akun di halaman login staf. Kasir biasa tidak memiliki akses ke halaman ini.
+        </p>
+
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
+          <label for="owner-secret-token" class="block text-xs font-extrabold text-amber-950">Token Rahasia Aktif (ADMIN_REG_TOKEN)</label>
+          <div class="flex gap-2">
+            <input
+              id="owner-secret-token"
+              type="password"
+              value="{{ current_token }}"
+              readonly
+              class="flex-1 rounded-xl border border-amber-300 bg-white px-3.5 py-2 font-mono text-xs font-bold text-slate-900"
+            />
+            <button
+              type="button"
+              id="btn-toggle-secret-token"
+              class="rounded-xl border border-amber-300 bg-white hover:bg-amber-100 px-3.5 py-2 text-xs font-extrabold text-amber-950 cursor-pointer"
+            >
+              Tampilkan
+            </button>
+          </div>
+          <p class="text-[11px] font-semibold text-amber-800">
+            Catatan: Untuk mengubah nilai permanen di server produksi, perbarui variabel <code class="font-mono font-bold">ADMIN_REG_TOKEN</code> dan <code class="font-mono font-bold">OWNER_EMAILS</code> pada file <code class="font-mono font-bold">.env</code>.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- BAWAH: MANAJEMEN AKUN & ROLE STAF (TURSO CLOUD) -->
+    <section class="rounded-[24px] border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-maroon">Kontrol Otoritas Akun</span>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Daftar Akun Staf &amp; Penetapan Kepala Admin / Owner</h2>
+        </div>
+        <span class="text-xs font-bold text-slate-500">Total Akun Terdaftar: {{ staff_list | length }}</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-4">ID</th>
+              <th class="py-3 px-4">Nama / Email Gmail</th>
+              <th class="py-3 px-4">Jabatan / Role</th>
+              <th class="py-3 px-4">Ubah Hak Akses</th>
+              <th class="py-3 px-4 text-right">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200/80 bg-white">
+            {% for u in staff_list %}
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-4 font-mono font-bold text-slate-400">#{{ u.id }}</td>
+              <td class="py-3 px-4">
+                <div class="font-extrabold text-slate-900">{{ u.display_name or u.email.split('@')[0] }}</div>
+                <div class="text-[11px] font-semibold text-slate-500">{{ u.email }}</div>
+              </td>
+              <td class="py-3 px-4">
+                {% if u.role in ['owner', 'kepala_admin'] %}
+                  <span class="rounded-full bg-[#7a0a0a] px-3 py-1 text-[10px] font-extrabold uppercase text-white">
+                    {{ u.role | replace('_', ' ') }}
+                  </span>
+                {% else %}
+                  <span class="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-extrabold uppercase text-slate-700">
+                    {{ u.role }}
+                  </span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-4">
+                <form method="POST" action="{{ url_for('pages.admin_pengaturan_page') }}" class="flex items-center gap-2">
+                  <input type="hidden" name="action" value="update_role" />
+                  <input type="hidden" name="staff_id" value="{{ u.id }}" />
+                  <select name="new_role" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800">
+                    <option value="kasir" {{ 'selected' if u.role == 'kasir' else '' }}>Kasir</option>
+                    <option value="lapangan" {{ 'selected' if u.role == 'lapangan' else '' }}>Lapangan</option>
+                    <option value="dapur" {{ 'selected' if u.role == 'dapur' else '' }}>Dapur</option>
+                    <option value="kepala_admin" {{ 'selected' if u.role == 'kepala_admin' else '' }}>Kepala Admin</option>
+                    <option value="owner" {{ 'selected' if u.role == 'owner' else '' }}>Owner</option>
+                  </select>
+                  <button type="submit" class="rounded-xl bg-maroon-active px-3 py-1.5 text-[11px] font-extrabold text-white cursor-pointer">
+                    Simpan
+                  </button>
+                </form>
+              </td>
+              <td class="py-3 px-4 text-right">
+                {% if u.id != staff.id %}
+                  <form method="POST" action="{{ url_for('pages.admin_pengaturan_page') }}" onsubmit="return confirm('Hapus akun staf {{ u.email }}?');" class="inline">
+                    <input type="hidden" name="action" value="delete_staff" />
+                    <input type="hidden" name="staff_id" value="{{ u.id }}" />
+                    <button type="submit" class="rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1.5 text-[11px] font-extrabold text-brand-red cursor-pointer">
+                      Hapus
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="text-[11px] font-bold text-slate-400">Akun Anda</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="maroon-panel text-white py-3.5 px-4 sm:px-8 mt-6 border-t-2 border-[#e60000]">
+    <div class="mx-auto w-full max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-bold">
+      <div class="flex items-center gap-2">
+        <span class="text-base font-black tracking-wide">MEJA<span class="text-[#ff6b6b]">PASS</span></span>
+        <span class="text-rose-200/80">• Pengaturan Kepala Admin &amp; Owner</span>
+      </div>
+      <span class="text-rose-100/90">Dilindungi Role-Based Access Control</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+  document.getElementById("btn-toggle-secret-token")?.addEventListener("click", function () {
+    const inp = document.getElementById("owner-secret-token");
+    if (!inp) return;
+    const isHidden = inp.type === "password";
+    inp.type = isHidden ? "text" : "password";
+    this.textContent = isHidden ? "Sembunyikan" : "Tampilkan";
+  });
+</script>
+{% endblock %}
+```[cite: 12]
+

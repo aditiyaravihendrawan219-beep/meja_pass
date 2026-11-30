@@ -1,0 +1,32 @@
+<!-- templates/index.html (Awalan Layar Depan Hijau / Merah) -->
+{% extends "base.html" %}
+{% block title %}MEJAPASS — Layar Depan{% endblock %}
+{% block content %}
+<div id="gate-box" class="mejapass-shell min-h-screen flex flex-col justify-between p-8 bg-emerald-600 text-white">
+  <div class="flex items-center justify-between">
+    <span class="text-2xl font-black tracking-tight">MEJAPASS</span>
+    <span id="gate-counter" class="text-sm font-bold bg-black/20 px-4 py-1.5 rounded-full">Memuat meja...</span>
+  </div>
+  <div class="text-center space-y-3">
+    <h1 id="gate-title" class="text-5xl font-black">BISA MAKAN DI TEMPAT</h1>
+    <p id="gate-sub" class="text-lg font-medium opacity-90">Silakan masuk dan scan QR meja yang tersedia.</p>
+  </div>
+  <div class="text-xs opacity-80">Layar Depan Kapasitas Meja MEJAPASS</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  async function loadGate() {
+    const res = await fetch('/api/gate-status');
+    const data = await res.json();
+    const box = document.getElementById('gate-box');
+    box.className = data.can_dine_in
+      ? 'mejapass-shell min-h-screen flex flex-col justify-between p-8 bg-emerald-600 text-white'
+      : 'mejapass-shell min-h-screen flex flex-col justify-between p-8 bg-[#E60000] text-white';
+    document.getElementById('gate-title').textContent = data.mode_label.toUpperCase();
+    document.getElementById('gate-counter').textContent = `Meja Kosong: ${data.empty_count} / ${data.total_tables}`;
+  }
+  loadGate();
+</script>
+{% endblock %}
+

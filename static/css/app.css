@@ -1,0 +1,10 @@
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.mejapass-shell {
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+}
