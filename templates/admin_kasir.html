@@ -425,6 +425,20 @@
         </div>
       </div>
 
+      <div class="pt-1 flex flex-wrap items-center gap-2.5">
+              <button type="submit" class="rounded-xl bg-brand-red px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition cursor-pointer">
+                Simpan &amp; Terapkan ke Layar Depan
+              </button>
+              <a
+                href="{{ url_for('pages.parkiran_display_page') }}"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-extrabold text-slate-800 transition"
+              >
+                Buka Layar Full Screen (/parkiran) ↗
+              </a>
+            </div>
+
       <!-- TAB D: PANTAUAN MEJA 01–30 -->
       <div id="panel-tables" class="ws-panel hidden fade-in p-4 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">

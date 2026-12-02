@@ -38,9 +38,9 @@
     <div class="flex items-center gap-2.5">
       <div id="staff-quick-links" class="hidden items-center gap-2 text-xs font-extrabold">
         <a href="/admin/login" class="px-3.5 py-2 rounded-xl bg-[#820000] hover:bg-[#E60000] text-white shadow-sm transition">
-        Login Staf
+          Login Staf
         </a>
-       </div>
+      </div>
 
       <!-- TOMBOL IKON KERANJANG -->
       <button id="btn-open-drawer" type="button"
@@ -88,7 +88,7 @@
 
     <!-- GRID MENU PENUH (HINGGA 6 KOLOM DI 1920x1080) -->
     <div id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-4 content-start">
-      <!-- Dirender oleh JS -->
+      <!-- Dirender oleh JS dari database -->
     </div>
   </main>
 
@@ -101,7 +101,7 @@
     <span id="footer-cart-summary">Keranjang: 0 item • Rp 0</span>
   </div>
 
-  <!-- DRAWER KERANJANG (MUNCUL SAAT IKON KERANJANG DIKLIK) -->
+  <!-- DRAWER KERANJANG -->
   <div id="cart-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/50 flex justify-end">
     <aside id="cart-drawer" class="w-full max-w-lg bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto p-5 lg:p-6 gap-4">
       <div class="space-y-4">
@@ -238,18 +238,6 @@
 
   const hiddenMenuNames = ["paket babi"];
 
-  const manualDriveLinks = {
-    "Cah Kangkung": "https://drive.google.com/file/d/10B82UIQAR70A3mkBmfVHwvepi1pCX_u7/view?usp=drive_link",
-    "Lontong Sayur": "https://drive.google.com/file/d/1QJihntidDMAPijGyUdoNz0skbPGUyP77/view?usp=drive_link",
-    "Mie Godog": "https://drive.google.com/file/d/1KsEXMF8AexKBVzNnY_hPWv0AunrZ_fZz/view?usp=drive_link",
-    "Nasi Goreng": "https://drive.google.com/file/d/1FWp_4S8RhL6-dIDayzvpPMgR0ltLL_T8/view?usp=drive_link",
-    "Nasi Goreng Sate": "https://drive.google.com/file/d/1-cyG4CTCuuVAjjRJbKxrz_1vTFR_gCh5/view?usp=drive_link",
-    "Nasi Kuning": "https://drive.google.com/file/d/1FqBAHNe0Fi9kcBB4h7DpqcfF-tp3UWZo/view?usp=drive_link",
-    "Nasi Pecel": "https://drive.google.com/file/d/11EeE8qfxgBc-m-EqNrBS4P5FiO0pe0wi/view?usp=drive_link",
-    "Rawon": "https://drive.google.com/file/d/1Ge6gNPq6YLHOmVlrm7Y4ogGQ3n3_J0W9/view?usp=drive_link",
-    "Sate Ayam": "https://drive.google.com/file/d/1wOuep4K7MTZhjTSn6JOth5tKg0njfxMh/view?usp=drive_link"
-  };
-
   let allMenus = [];
   let activeCategory = 'Semua';
   let cart = [];
@@ -302,20 +290,34 @@
     allMenus = (data.menus || []).filter(m => !hiddenMenuNames.includes((m.name || '').trim().toLowerCase()));
 
     const sel = document.getElementById('test-menu-select');
-    sel.innerHTML = allMenus.map(m => `<option value="${m.id}">#${m.id} • ${m.name} (${m.category})</option>`).join('');
+    if (sel) {
+      sel.innerHTML = allMenus.map(m => `<option value="${m.id}">#${m.id} • ${m.name} (${m.category})</option>`).join('');
+    }
 
     renderMenus();
   }
 
+  function applyCatalogImageTransparency() {
+    if (typeof applyTransparentBorderToImg !== "function") return;
+    document.querySelectorAll("#menu-grid img[data-raw-url]").forEach((imgEl) => {
+      const rawUrl = imgEl.getAttribute("data-raw-url") || "";
+      if (rawUrl) {
+        applyTransparentBorderToImg(imgEl, rawUrl, 22);
+      }
+    });
+  }
+
   function renderMenus() {
-    const q = (document.getElementById('search-menu').value || '').trim().toLowerCase();
+    const q = (document.getElementById('search-menu')?.value || '').trim().toLowerCase();
     const filtered = allMenus.filter(m => {
-      const matchCat = activeCategory === 'Semua' || m.category.toLowerCase() === activeCategory.toLowerCase();
-      const matchQ = !q || m.name.toLowerCase().includes(q);
+      const matchCat = activeCategory === 'Semua' || (m.category || '').toLowerCase() === activeCategory.toLowerCase();
+      const matchQ = !q || (m.name || '').toLowerCase().includes(q);
       return matchCat && matchQ;
     });
 
     const grid = document.getElementById('menu-grid');
+    if (!grid) return;
+
     if (!filtered.length) {
       grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm font-bold text-slate-400 bg-slate-50 rounded-2xl">Menu tidak ditemukan.</div>`;
       return;
@@ -323,15 +325,17 @@
 
     grid.innerHTML = filtered.map(m => {
       const available = Number(m.is_available) === 1;
-      const rawLink = m.image_url || manualDriveLinks[m.name] || "";
-      const imgUrl = resolveDriveImageUrl(rawLink);
-      const hasValidLink = imgUrl && !imgUrl.startsWith("TEMPEL_LINK_DRIVE_");
+      const dbLink = (m.image_url || "").trim();
+      const imgUrl = resolveDriveImageUrl(dbLink);
+      const hasValidLink = Boolean(imgUrl) && !imgUrl.startsWith("TEMPEL_LINK_DRIVE_");
 
       const mediaHtml = hasValidLink
-        ? `<img src="${imgUrl}" alt="${m.name}" loading="lazy" decoding="async"
-             onerror="this.onerror=null;this.outerHTML='<div class=\\'w-full h-36 bg-slate-100 flex flex-col items-center justify-center p-2 text-center\\'><span class=\\'text-[11px] font-bold text-slate-400\\'>${m.category}</span><span class=\\'text-xs font-extrabold text-slate-600 mt-1\\'>Gagal muat link Drive</span></div>';"
-             class="w-full h-36 object-cover bg-slate-100" />`
-        : `<div class="w-full h-36 bg-slate-100 flex flex-col items-center justify-center p-2 text-center">
+        ? `<div class="w-full h-36 bg-white flex items-center justify-center overflow-hidden p-2">
+             <img src="${imgUrl}" data-raw-url="${imgUrl}" alt="${m.name}" loading="lazy" decoding="async"
+               onerror="this.onerror=null;this.closest('div').outerHTML='<div class=\\'w-full h-36 bg-white flex flex-col items-center justify-center p-2 text-center\\'><span class=\\'text-[11px] font-bold text-slate-400\\'>${m.category}</span><span class=\\'text-xs font-extrabold text-slate-600 mt-1\\'>Gagal muat link Drive</span></div>';"
+               class="w-full h-full object-contain bg-white mix-blend-darken" />
+           </div>`
+        : `<div class="w-full h-36 bg-white flex flex-col items-center justify-center p-2 text-center">
              <span class="text-[11px] font-bold text-slate-400">${m.category}</span>
              <span class="text-xs font-extrabold text-slate-500 mt-1">Foto belum ditautkan</span>
            </div>`;
@@ -353,6 +357,8 @@
         </button>
       `;
     }).join('');
+
+    applyCatalogImageTransparency();
   }
 
   function addToCart(menuId) {
@@ -630,5 +636,3 @@
   loadMenus();
 </script>
 {% endblock %}
-
-

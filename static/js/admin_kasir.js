@@ -1,67 +1,46 @@
 (() => {
-  let ordersData = [
-    {
-      id: 202,
-      invoice_code: "INV-20261130-002",
-      barcode_code: "MP-4920",
-      table_number: 4,
-      customer_name: "Budi Santoso",
-      bill_mode: "single",
-      payment_method: "kasir",
-      payment_status: "pending",
-      created_at: "12:25 WIB",
-      items: [
-        { name: "Nasi Goreng Sate", qty: 2, price: 15000, note: "Pedas sedang", split: "" },
-        { name: "Es Coklat", qty: 1, price: 9000, note: "Es dipisah", split: "" },
-      ],
-    },
-    {
-      id: 201,
-      invoice_code: "INV-20261130-001",
-      barcode_code: "QRIS-MP-3109",
-      table_number: 2,
-      customer_name: "Salwa & Ravi",
-      bill_mode: "split",
-      payment_method: "qris",
-      payment_status: "paid",
-      created_at: "12:05 WIB",
-      items: [
-        { name: "Rawon", qty: 1, price: 18000, note: "Sambal terpisah", split: "Ravi" },
-        { name: "Nasi Pecel", qty: 1, price: 12000, note: "", split: "Salwa" },
-        { name: "Cendol Dawet", qty: 2, price: 9000, note: "Kurang manis", split: "Salwa" },
-      ],
-    },
-  ];
+  const PARKIRAN_STORAGE_KEY = "mejapass_parkiran_display_v1";
 
-  let menusData = [
-    { id: 1, name: "Cah Kangkung", category: "Makanan", price: 10000, is_available: true, drive_url: "" },
-    { id: 2, name: "Lontong Sayur", category: "Makanan", price: 12000, is_available: true, drive_url: "" },
-    { id: 3, name: "Mie Godog", category: "Makanan", price: 12000, is_available: true, drive_url: "" },
-    { id: 4, name: "Nasi Goreng", category: "Makanan", price: 12000, is_available: true, drive_url: "" },
-    { id: 5, name: "Nasi Goreng Sate", category: "Makanan", price: 15000, is_available: true, drive_url: "" },
-    { id: 6, name: "Nasi Kuning", category: "Makanan", price: 13000, is_available: true, drive_url: "" },
-    { id: 7, name: "Nasi Pecel", category: "Makanan", price: 12000, is_available: true, drive_url: "" },
-    { id: 8, name: "Rawon", category: "Makanan", price: 18000, is_available: true, drive_url: "" },
-    { id: 9, name: "Sate Ayam", category: "Makanan", price: 15000, is_available: true, drive_url: "" },
-    { id: 10, name: "Soto Ayam", category: "Makanan", price: 14000, is_available: true, drive_url: "" },
-    { id: 11, name: "Cendol Dawet", category: "Minuman", price: 9000, is_available: true, drive_url: "" },
-    { id: 12, name: "Es Coklat", category: "Minuman", price: 9000, is_available: true, drive_url: "" },
-    { id: 13, name: "Es Teh Manis", category: "Minuman", price: 5000, is_available: true, drive_url: "" },
-    { id: 14, name: "Es Jeruk", category: "Minuman", price: 7000, is_available: true, drive_url: "" },
-    { id: 15, name: "Kopi Kedai", category: "Minuman", price: 8000, is_available: true, drive_url: "" },
-    { id: 16, name: "Wedang Jahe", category: "Minuman", price: 8000, is_available: true, drive_url: "" },
-    { id: 17, name: "Tempe Mendoan", category: "Cemilan", price: 8000, is_available: true, drive_url: "" },
-    { id: 18, name: "Tahu Walik", category: "Cemilan", price: 10000, is_available: true, drive_url: "" },
-    { id: 19, name: "Pisang Goreng", category: "Cemilan", price: 11000, is_available: true, drive_url: "" },
-    { id: 20, name: "Kentang Goreng", category: "Cemilan", price: 10000, is_available: false, drive_url: "" },
-  ];
+  let ordersData = [];
+  let menusData = [];
+  let tablesData = Array.from({ length: 30 }, (_, idx) => ({
+    table_number: idx + 1,
+    status: "empty",
+    label: "Kosong",
+  }));
 
-  let tablesData = Array.from({ length: 30 }, (_, idx) => {
-    const no = idx + 1;
-    if (no === 2) return { table_number: 2, status: "occupied", label: "Salwa & Ravi" };
-    if (no === 4) return { table_number: 4, status: "pending", label: "Budi Santoso" };
-    return { table_number: no, status: "empty", label: "Kosong" };
-  });
+  const defaultGateProfiles = {
+    green: {
+      welcome: "BISA MAKAN DI TEMPAT",
+      status: "Longgar",
+      slots: 18,
+      announcement: "Silakan masuk & scan QR di meja kosong.",
+    },
+    red: {
+      welcome: "FULL / PENUH",
+      status: "Penuh",
+      slots: 0,
+      announcement: "Mohon maaf, tempat makan penuh. Silakan menunggu antrean atau pesan take away.",
+    },
+  };
+
+  function loadSavedGateProfiles() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PARKIRAN_STORAGE_KEY) || "{}") || {};
+      const saved = raw.profiles || {};
+      return {
+        green: { ...defaultGateProfiles.green, ...(saved.green || {}) },
+        red: { ...defaultGateProfiles.red, ...(saved.red || {}) },
+      };
+    } catch (_) {
+      return {
+        green: { ...defaultGateProfiles.green },
+        red: { ...defaultGateProfiles.red },
+      };
+    }
+  }
+
+  const gateProfiles = loadSavedGateProfiles();
 
   const storeSettings = {
     storeName: "MEJAPASS Kedai Utama",
@@ -69,14 +48,14 @@
     qrisLabel: "QRIS MEJAPASS OFFICIAL",
     receiptNote: "Terima kasih telah berkunjung ke MEJAPASS!",
     gateMode: "green",
-    parkiranWelcome: "BISA MAKAN DI TEMPAT",
-    parkiranStatus: "Longgar",
-    parkiranSlots: 18,
-    parkiranAnnouncement: "Silakan masuk & scan QR di meja kosong.",
+    parkiranWelcome: gateProfiles.green.welcome,
+    parkiranStatus: gateProfiles.green.status,
+    parkiranSlots: gateProfiles.green.slots,
+    parkiranAnnouncement: gateProfiles.green.announcement,
   };
 
   let activeOrderFilter = "all";
-  let selectedOrderId = 202;
+  let selectedOrderId = null;
   let activeMenuCategory = "Semua";
   let selectedTableId = null;
   let webcamStream = null;
@@ -86,8 +65,64 @@
     return "Rp " + Number(num || 0).toLocaleString("id-ID");
   }
 
+  function normalizeItem(it) {
+    return {
+      name: it.item_name || it.name || "Item",
+      qty: Number(it.qty || 1),
+      price: Number(it.unit_price ?? it.price ?? 0),
+      note: it.note || "",
+      split: it.split_person || it.split || "",
+    };
+  }
+
+  function normalizeOrder(o) {
+    const rawItems = Array.isArray(o.items) ? o.items : [];
+    return {
+      id: Number(o.id),
+      invoice_code: o.invoice_code || `INV-${o.id}`,
+      barcode_code: o.barcode_code || `MP-${o.id}`,
+      table_number: o.table_number ? Number(o.table_number) : 0,
+      customer_name: o.customer_name || "Pelanggan",
+      bill_mode: o.bill_mode || "single",
+      payment_method: o.payment_method || "kasir",
+      payment_status: o.payment_status || "pending",
+      created_at: o.created_at || "Baru saja",
+      total_amount: o.total_amount !== undefined ? Number(o.total_amount) : null,
+      items: rawItems.map(normalizeItem),
+    };
+  }
+
+  function normalizeMenu(m) {
+    return {
+      id: Number(m.id),
+      name: m.name,
+      category: m.category || "Makanan",
+      price: Number(m.price || 0),
+      is_available: Number(m.is_available ?? 1) === 1,
+      drive_url: m.image_url || m.drive_url || "",
+    };
+  }
+
   function calcTotal(order) {
-    return (order.items || []).reduce((sum, it) => sum + Number(it.qty || 0) * Number(it.price || 0), 0);
+    if (Array.isArray(order.items) && order.items.length > 0) {
+      return order.items.reduce((sum, it) => sum + Number(it.qty || 0) * Number(it.price || 0), 0);
+    }
+    return Number(order.total_amount || 0);
+  }
+
+  async function apiRequest(url, options = {}) {
+    const res = await fetch(url, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
   }
 
   function showToast(msg, tone = "maroon") {
@@ -113,6 +148,69 @@
     setTimeout(() => {
       if (el.parentElement) el.remove();
     }, 3600);
+  }
+
+  function applyGateProfileToForm(mode) {
+    const activeMode = mode === "red" ? "red" : "green";
+    const profile = gateProfiles[activeMode] || defaultGateProfiles[activeMode];
+
+    storeSettings.gateMode = activeMode;
+    storeSettings.parkiranWelcome = profile.welcome;
+    storeSettings.parkiranStatus = profile.status;
+    storeSettings.parkiranSlots = Number(profile.slots ?? 0);
+    storeSettings.parkiranAnnouncement = profile.announcement;
+
+    const welcomeEl = document.getElementById("pk-welcome-text");
+    const statusEl = document.getElementById("pk-status");
+    const slotsEl = document.getElementById("pk-slots");
+    const annEl = document.getElementById("pk-announcement");
+
+    if (welcomeEl) welcomeEl.value = profile.welcome;
+    if (statusEl) statusEl.value = profile.status;
+    if (slotsEl) slotsEl.value = String(profile.slots ?? 0);
+    if (annEl) annEl.value = profile.announcement;
+
+    renderParkiranPreview();
+  }
+
+  function syncFormInputsToActiveProfile() {
+    const mode = storeSettings.gateMode === "red" ? "red" : "green";
+    const welcomeVal = document.getElementById("pk-welcome-text")?.value ?? "";
+    const statusVal = document.getElementById("pk-status")?.value ?? "Longgar";
+    const slotsRaw = document.getElementById("pk-slots")?.value ?? "0";
+    const slotsVal = Number(slotsRaw);
+    const annVal = document.getElementById("pk-announcement")?.value ?? "";
+
+    gateProfiles[mode] = {
+      welcome: welcomeVal,
+      status: statusVal,
+      slots: Number.isNaN(slotsVal) ? 0 : slotsVal,
+      announcement: annVal,
+    };
+
+    storeSettings.parkiranWelcome = welcomeVal;
+    storeSettings.parkiranStatus = statusVal;
+    storeSettings.parkiranSlots = gateProfiles[mode].slots;
+    storeSettings.parkiranAnnouncement = annVal;
+  }
+
+  function persistParkiranToStorage() {
+    const mode = storeSettings.gateMode === "red" ? "red" : "green";
+    const active = gateProfiles[mode];
+    try {
+      localStorage.setItem(
+        PARKIRAN_STORAGE_KEY,
+        JSON.stringify({
+          mode,
+          welcomeText: active.welcome,
+          parkiranStatus: active.status,
+          parkiranSlots: active.slots,
+          announcement: active.announcement,
+          profiles: gateProfiles,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch (_) {}
   }
 
   function stopWebcam() {
@@ -143,6 +241,64 @@
     if (img) img.src = "";
     document.getElementById("scan-nota-preview-wrap")?.classList.add("hidden");
     document.getElementById("scan-nota-empty-box")?.classList.remove("hidden");
+  }
+
+  async function syncOrdersFromDb() {
+    const data = await apiRequest("/api/orders", { method: "GET" });
+    const rows = Array.isArray(data.orders) ? data.orders : [];
+    ordersData = rows.map(normalizeOrder);
+    if (ordersData.length > 0 && !ordersData.some((o) => o.id === selectedOrderId)) {
+      selectedOrderId = ordersData[0].id;
+    }
+  }
+
+  async function syncMenusFromDb() {
+    const data = await apiRequest("/api/menus", { method: "GET" });
+    const rows = Array.isArray(data.menus) ? data.menus : [];
+    menusData = rows.map(normalizeMenu);
+  }
+
+  async function syncTablesFromDb() {
+    const data = await apiRequest("/api/tables", { method: "GET" });
+    const rows = Array.isArray(data.tables) ? data.tables : [];
+    const byNo = new Map();
+    rows.forEach((r) => byNo.set(Number(r.table_number), r));
+
+    tablesData = Array.from({ length: 30 }, (_, idx) => {
+      const no = idx + 1;
+      const dbRow = byNo.get(no);
+      const st = dbRow?.status || "empty";
+      const activeOrder = ordersData.find((o) => o.table_number === no && o.payment_status !== "paid");
+      let label = "Kosong";
+      if (st === "occupied") label = activeOrder ? activeOrder.customer_name : "Terisi";
+      else if (st === "pending") label = activeOrder ? activeOrder.customer_name : "Menunggu Bayar";
+      else if (st === "inactive" || st === "cleaning") label = "Nonaktif";
+      return { table_number: no, status: st, label };
+    });
+  }
+
+  async function syncSettingsFromDb() {
+    try {
+      const data = await apiRequest("/api/settings", { method: "GET" });
+      const s = data.settings;
+      if (!s) return;
+      storeSettings.storeName = s.store_name || storeSettings.storeName;
+      storeSettings.receiptNote = s.wa_footer || storeSettings.receiptNote;
+      const isForceTakeaway = Number(s.force_takeaway || 0) === 1;
+      const activeMode = isForceTakeaway ? "red" : "green";
+
+      const sub = document.getElementById("navbar-store-subtitle");
+      if (sub && sub.firstChild) {
+        sub.firstChild.textContent = `${storeSettings.storeName} • `;
+      }
+      const cfgName = document.getElementById("cfg-store-name");
+      const cfgNote = document.getElementById("cfg-receipt-note");
+      if (cfgName) cfgName.value = storeSettings.storeName;
+      if (cfgNote) cfgNote.value = storeSettings.receiptNote;
+
+      applyGateProfileToForm(activeMode);
+      persistParkiranToStorage();
+    } catch (_) {}
   }
 
   window.switchWorkspaceTab = function switchWorkspaceTab(tabKey) {
@@ -209,14 +365,10 @@
       badge.textContent = isGreen ? "HIJAU • BISA MAKAN DI TEMPAT" : "MERAH • FULL / PENUH";
     }
     if (welcome) {
-      welcome.textContent =
-        storeSettings.parkiranWelcome ||
-        (isGreen ? "BISA MAKAN DI TEMPAT" : "FULL / PENUH");
+      welcome.textContent = storeSettings.parkiranWelcome || "";
     }
     if (ann) {
-      ann.textContent =
-        storeSettings.parkiranAnnouncement ||
-        (isGreen ? "Silakan masuk & scan QR di meja kosong." : "Mohon maaf, area makan penuh.");
+      ann.textContent = storeSettings.parkiranAnnouncement || "";
     }
     if (slots) {
       slots.textContent = `${storeSettings.parkiranStatus} (±${storeSettings.parkiranSlots})`;
@@ -238,34 +390,66 @@
     renderOrders();
   };
 
-  window.confirmPaid = function confirmPaid(orderId) {
+  window.confirmPaid = async function confirmPaid(orderId) {
     const order = ordersData.find((o) => o.id === orderId);
     if (!order) return;
+
+    const prevStatus = order.payment_status;
     order.payment_status = "paid";
-
-    const tbl = tablesData.find((t) => t.table_number === order.table_number);
-    if (tbl) {
-      tbl.status = "occupied";
-      tbl.label = order.customer_name;
-    }
-
     updateMetrics();
     renderOrders();
-    renderTables();
-    showToast(`Pesanan <b>${order.invoice_code}</b> dikonfirmasi <b>LUNAS</b> dan dikirim ke dapur.`, "emerald");
+    showToast(`Pesanan <b>${order.invoice_code}</b> dikonfirmasi <b>LUNAS</b>.`, "emerald");
+
+    try {
+      await apiRequest("/api/orders/confirm-payment", {
+        method: "POST",
+        body: JSON.stringify({ order_id: order.id, code: order.invoice_code }),
+      });
+      Promise.allSettled([syncOrdersFromDb(), syncTablesFromDb()]).then(() => {
+        updateMetrics();
+        renderOrders();
+        renderTables();
+      });
+    } catch (err) {
+      order.payment_status = prevStatus;
+      updateMetrics();
+      renderOrders();
+      showToast(`Gagal konfirmasi pembayaran: ${err.message}`, "red");
+    }
   };
 
-  window.clearTableAfterPaid = function clearTableAfterPaid(orderId) {
+  window.clearTableAfterPaid = async function clearTableAfterPaid(orderId) {
     const order = ordersData.find((o) => o.id === orderId);
-    if (!order) return;
+    if (!order || !order.table_number) return;
+
     const tbl = tablesData.find((t) => t.table_number === order.table_number);
+    const prevTbl = tbl ? { status: tbl.status, label: tbl.label } : null;
     if (tbl) {
       tbl.status = "empty";
       tbl.label = "Kosong";
     }
     updateMetrics();
     renderTables();
-    showToast(`Meja <b>${String(order.table_number).padStart(2, "0")}</b> telah dikosongkan.`, "maroon");
+    showToast(`Meja <b>${String(order.table_number).padStart(2, "0")}</b> dikosongkan.`, "maroon");
+
+    try {
+      await apiRequest(`/api/tables/${order.table_number}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "empty" }),
+      });
+      syncTablesFromDb().then(() => {
+        updateMetrics();
+        renderTables();
+      });
+    } catch (err) {
+      if (tbl && prevTbl) {
+        tbl.status = prevTbl.status;
+        tbl.label = prevTbl.label;
+      }
+      updateMetrics();
+      renderTables();
+      showToast(`Gagal mengosongkan meja: ${err.message}`, "red");
+    }
   };
 
   window.openReceiptModal = function openReceiptModal(orderId) {
@@ -433,31 +617,72 @@
     renderOrderDetail();
   }
 
-  window.saveMenuPrice = function saveMenuPrice(menuId) {
+  window.saveMenuPrice = async function saveMenuPrice(menuId) {
     const m = menusData.find((item) => item.id === menuId);
     const val = Number(document.getElementById(`price-input-${menuId}`)?.value);
     if (!m || !val || val < 500) return;
+
+    const prevPrice = m.price;
     m.price = val;
     renderMenus();
     showToast(`Harga <b>${m.name}</b> diperbarui menjadi <b>${formatRp(val)}</b>.`, "emerald");
+
+    try {
+      await apiRequest(`/api/menus/${menuId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ price: val }),
+      });
+    } catch (err) {
+      m.price = prevPrice;
+      renderMenus();
+      showToast(`Gagal memperbarui harga: ${err.message}`, "red");
+    }
   };
 
-  window.saveMenuDrive = function saveMenuDrive(menuId) {
+  window.saveMenuDrive = async function saveMenuDrive(menuId) {
     const m = menusData.find((item) => item.id === menuId);
     const urlVal = (document.getElementById(`drive-input-${menuId}`)?.value || "").trim();
     if (!m) return;
+
+    const prevUrl = m.drive_url;
     m.drive_url = urlVal;
     renderMenus();
     showToast(urlVal ? `Link Google Drive <b>${m.name}</b> tersimpan.` : `Link foto <b>${m.name}</b> dikosongkan.`, "maroon");
+
+    try {
+      await apiRequest(`/api/menus/${menuId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ image_url: urlVal }),
+      });
+    } catch (err) {
+      m.drive_url = prevUrl;
+      renderMenus();
+      showToast(`Gagal menyimpan link foto: ${err.message}`, "red");
+    }
   };
 
-  window.toggleMenuStock = function toggleMenuStock(menuId) {
+  window.toggleMenuStock = async function toggleMenuStock(menuId) {
     const m = menusData.find((item) => item.id === menuId);
     if (!m) return;
-    m.is_available = !m.is_available;
+    const prevAvail = m.is_available;
+    const nextAvail = !prevAvail;
+
+    m.is_available = nextAvail;
     updateMetrics();
     renderMenus();
-    showToast(`Status <b>${m.name}</b> diubah menjadi <b>${m.is_available ? "Tersedia" : "Habis"}</b>.`, m.is_available ? "emerald" : "red");
+    showToast(`Status <b>${m.name}</b> diubah menjadi <b>${nextAvail ? "Tersedia" : "Habis"}</b>.`, nextAvail ? "emerald" : "red");
+
+    try {
+      await apiRequest(`/api/menus/${menuId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_available: nextAvail }),
+      });
+    } catch (err) {
+      m.is_available = prevAvail;
+      updateMetrics();
+      renderMenus();
+      showToast(`Gagal mengubah stok menu: ${err.message}`, "red");
+    }
   };
 
   function renderMenus() {
@@ -645,34 +870,43 @@
       resBox.innerHTML = `Cocok: <b>${found.invoice_code}</b> (Meja ${String(found.table_number).padStart(2, "0")}) • Total <b>${formatRp(calcTotal(found))}</b>`;
     });
 
-    document.getElementById("btn-confirm-scanned-order")?.addEventListener("click", () => {
+    document.getElementById("btn-confirm-scanned-order")?.addEventListener("click", async () => {
       if (!matchedScanOrder) {
         document.getElementById("btn-find-order-from-scan")?.click();
       }
       if (!matchedScanOrder) return;
-      window.confirmPaid(matchedScanOrder.id);
+      const targetCode = matchedScanOrder.invoice_code;
+      await window.confirmPaid(matchedScanOrder.id);
       const resBox = document.getElementById("scan-match-result");
       if (resBox) {
         resBox.className = "rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950 font-bold";
-        resBox.textContent = `Order ${matchedScanOrder.invoice_code} sudah ditandai LUNAS & dikirim ke dapur.`;
+        resBox.textContent = `Order ${targetCode} sudah ditandai LUNAS & dikirim ke dapur.`;
       }
       matchedScanOrder = null;
     });
 
     // Tambah menu baru
-    document.getElementById("add-menu-form")?.addEventListener("submit", (e) => {
+    document.getElementById("add-menu-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("new-menu-name").value.trim();
       const category = document.getElementById("new-menu-cat").value;
       const price = Number(document.getElementById("new-menu-price").value);
-      const drive_url = document.getElementById("new-menu-drive").value.trim();
+      const image_url = document.getElementById("new-menu-drive").value.trim();
       if (!name || !price) return;
-      const nextId = menusData.length ? Math.max(...menusData.map((m) => m.id)) + 1 : 1;
-      menusData.unshift({ id: nextId, name, category, price, is_available: true, drive_url });
-      e.target.reset();
-      updateMetrics();
-      renderMenus();
-      showToast(`Menu <b>${name}</b> ditambahkan ke katalog.`, "emerald");
+
+      try {
+        await apiRequest("/api/menus", {
+          method: "POST",
+          body: JSON.stringify({ name, category, price, is_available: true, image_url }),
+        });
+        await syncMenusFromDb();
+        e.target.reset();
+        updateMetrics();
+        renderMenus();
+        showToast(`Menu <b>${name}</b> ditambahkan ke database.`, "emerald");
+      } catch (err) {
+        showToast(`Gagal menambah menu: ${err.message}`, "red");
+      }
     });
 
     // Order manual
@@ -681,7 +915,7 @@
     document.getElementById("btn-close-manual-modal")?.addEventListener("click", () => manualModal?.classList.add("hidden"));
     document.getElementById("btn-cancel-manual")?.addEventListener("click", () => manualModal?.classList.add("hidden"));
 
-    document.getElementById("manual-order-form")?.addEventListener("submit", (e) => {
+    document.getElementById("manual-order-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const tableNo = Number(document.getElementById("mo-table").value);
       const customer = document.getElementById("mo-customer").value.trim();
@@ -690,118 +924,125 @@
       const menuId = Number(document.getElementById("mo-menu-item").value);
       const qty = Number(document.getElementById("mo-qty").value);
       const m = menusData.find((item) => item.id === menuId) || menusData[0];
-      const nextId = ordersData.length ? Math.max(...ordersData.map((o) => o.id)) + 1 : 203;
-      const invCode = `INV-20261130-${String(nextId).padStart(3, "0")}`;
+      if (!m || !customer) return;
 
-      ordersData.unshift({
-        id: nextId,
-        invoice_code: invCode,
-        barcode_code: `MP-${Math.floor(1000 + Math.random() * 9000)}`,
-        table_number: tableNo,
-        customer_name: customer,
-        bill_mode: "single",
-        payment_method: payMethod,
-        payment_status: status,
-        created_at: "Baru saja",
-        items: [{ name: m.name, qty, price: m.price, note: "Order manual kasir", split: "" }],
-      });
+      try {
+        const res = await apiRequest("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            customer_name: customer,
+            table_number: tableNo,
+            order_type: "kasir",
+            payment_method: payMethod,
+            items: [
+              {
+                menu_id: m.id,
+                item_name: m.name,
+                qty,
+                unit_price: m.price,
+                note: "Order manual kasir",
+              },
+            ],
+          }),
+        });
+        const createdOrder = res.order;
+        if (createdOrder && status === "paid" && createdOrder.payment_status !== "paid") {
+          await apiRequest("/api/orders/confirm-payment", {
+            method: "POST",
+            body: JSON.stringify({ order_id: createdOrder.id }),
+          });
+        }
+        await syncOrdersFromDb();
+        await syncTablesFromDb();
+        if (createdOrder?.id) selectedOrderId = Number(createdOrder.id);
 
-      const tbl = tablesData.find((t) => t.table_number === tableNo);
-      if (tbl) {
-        tbl.status = status === "paid" ? "occupied" : "pending";
-        tbl.label = customer;
+        manualModal?.classList.add("hidden");
+        e.target.reset();
+        updateMetrics();
+        renderOrders();
+        renderTables();
+        showToast(`Order manual <b>${createdOrder?.invoice_code || customer}</b> tersimpan ke database.`, "emerald");
+      } catch (err) {
+        showToast(`Gagal membuat order manual: ${err.message}`, "red");
       }
-
-      selectedOrderId = nextId;
-      manualModal?.classList.add("hidden");
-      e.target.reset();
-      updateMetrics();
-      renderOrders();
-      renderTables();
-      showToast(`Order manual <b>${invCode}</b> berhasil dibuat.`, "emerald");
     });
 
     // Modal status meja
     const tableModal = document.getElementById("table-action-modal");
     document.getElementById("btn-close-tam")?.addEventListener("click", () => tableModal?.classList.add("hidden"));
     document.querySelectorAll(".tam-status-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (!selectedTableId) return;
-        const st = btn.dataset.setTableStatus;
-        const t = tablesData.find((item) => item.table_number === selectedTableId);
-        if (t) {
-          t.status = st;
-          t.label = st === "empty" ? "Kosong" : st === "pending" ? "Menunggu Bayar" : "Terisi";
+        const rawSt = btn.dataset.setTableStatus;
+        const dbStatus = rawSt === "pending" ? "inactive" : rawSt;
+        const tbl = tablesData.find((t) => t.table_number === selectedTableId);
+        const prev = tbl ? { status: tbl.status, label: tbl.label } : null;
+
+        if (tbl) {
+          tbl.status = dbStatus;
+          tbl.label = dbStatus === "empty" ? "Kosong" : dbStatus === "occupied" ? "Terisi" : "Nonaktif";
         }
         tableModal?.classList.add("hidden");
         updateMetrics();
         renderTables();
         showToast(`Status <b>Meja ${String(selectedTableId).padStart(2, "0")}</b> diperbarui.`, "maroon");
+
+        try {
+          await apiRequest(`/api/tables/${selectedTableId}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: dbStatus }),
+          });
+        } catch (err) {
+          if (tbl && prev) {
+            tbl.status = prev.status;
+            tbl.label = prev.label;
+          }
+          updateMetrics();
+          renderTables();
+          showToast(`Gagal memperbarui status meja: ${err.message}`, "red");
+        }
       });
     });
 
-    // Layar Depan (Parkiran) — 2 Mode (Hijau / Merah)
+    // Layar Depan (Parkiran) — 2 Mode (Hijau / Merah) + Edit Tulisan Papan + Sinkron /parkiran
     document.getElementById("btn-gate-green")?.addEventListener("click", () => {
-      storeSettings.gateMode = "green";
-      storeSettings.parkiranWelcome = "BISA MAKAN DI TEMPAT";
-      document.getElementById("pk-welcome-text").value = storeSettings.parkiranWelcome;
-      renderParkiranPreview();
+      applyGateProfileToForm("green");
     });
     document.getElementById("btn-gate-red")?.addEventListener("click", () => {
-      storeSettings.gateMode = "red";
-      storeSettings.parkiranWelcome = "FULL / PENUH";
-      document.getElementById("pk-welcome-text").value = storeSettings.parkiranWelcome;
-      renderParkiranPreview();
+      applyGateProfileToForm("red");
     });
 
-    document.getElementById("parkiran-form")?.addEventListener("submit", (e) => {
+    ["pk-welcome-text", "pk-status", "pk-slots", "pk-announcement"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const onEdit = () => {
+        syncFormInputsToActiveProfile();
+        renderParkiranPreview();
+      };
+      el.addEventListener("input", onEdit);
+      el.addEventListener("change", onEdit);
+    });
+
+    document.getElementById("parkiran-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      storeSettings.parkiranWelcome = document.getElementById("pk-welcome-text").value.trim();
-      storeSettings.parkiranStatus = document.getElementById("pk-status").value;
-      storeSettings.parkiranSlots = Number(document.getElementById("pk-slots").value || 0);
-      storeSettings.parkiranAnnouncement = document.getElementById("pk-announcement").value.trim();
+      syncFormInputsToActiveProfile();
+      persistParkiranToStorage();
       renderParkiranPreview();
-      showToast(`Layar depan disimpan ke mode <b>${storeSettings.gateMode.toUpperCase()}</b>.`, "emerald");
-    });
+      showToast(
+        `Layar depan mode <b>${storeSettings.gateMode.toUpperCase()}</b> tersimpan &amp; diterapkan ke <b>/parkiran</b>.`,
+        "emerald"
+      );
 
-    // Pengaturan & Auth Token Sensitif
-    document.getElementById("settings-form")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      storeSettings.storeName = document.getElementById("cfg-store-name").value.trim() || "MEJAPASS Kedai Utama";
-      storeSettings.qrisLabel = document.getElementById("cfg-qris-label").value.trim() || "QRIS MEJAPASS OFFICIAL";
-      storeSettings.receiptNote = document.getElementById("cfg-receipt-note").value.trim() || "Terima kasih telah berkunjung ke MEJAPASS!";
-      const sub = document.getElementById("navbar-store-subtitle");
-      if (sub) {
-        sub.firstChild.textContent = `${storeSettings.storeName} • `;
+      try {
+        await apiRequest("/api/settings", {
+          method: "PATCH",
+          body: JSON.stringify({
+            force_takeaway: storeSettings.gateMode === "red" ? 1 : 0,
+          }),
+        });
+      } catch (err) {
+        showToast(`Gagal menyimpan pengaturan layar depan: ${err.message}`, "red");
       }
-      showToast("Pengaturan kedai diperbarui.", "emerald");
-    });
-
-    document.getElementById("btn-verify-token-auth")?.addEventListener("click", () => {
-      const pwd = document.getElementById("auth-admin-password")?.value || "";
-      if (pwd.trim().length < 4) {
-        showToast("Masukkan password akun kasir terlebih dahulu.", "red");
-        return;
-      }
-      document.getElementById("auth-token-lock-box")?.classList.add("hidden");
-      document.getElementById("auth-token-unlocked-box")?.classList.remove("hidden");
-      document.getElementById("auth-admin-password").value = "";
-      showToast("Akses pengaturan token dibuka sementara.", "maroon");
-    });
-
-    document.getElementById("btn-re-lock-token")?.addEventListener("click", () => {
-      document.getElementById("auth-token-unlocked-box")?.classList.add("hidden");
-      document.getElementById("auth-token-lock-box")?.classList.remove("hidden");
-    });
-
-    document.getElementById("btn-save-reg-token")?.addEventListener("click", () => {
-      const nextToken = (document.getElementById("cfg-reg-token")?.value || "").trim();
-      if (nextToken.length < 6) {
-        showToast("Token minimal 6 karakter.", "red");
-        return;
-      }
-      storeSettings.regToken = nextToken;
-      showToast("Token rahasia diperbarui di sesi frontend.", "emerald");
     });
 
     // Modal Nota & Logout
@@ -820,11 +1061,32 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
+    window.switchWorkspaceTab("orders");
+    applyGateProfileToForm("green");
+
     updateMetrics();
     renderParkiranPreview();
-    window.switchWorkspaceTab("orders");
     renderOrders();
     renderMenus();
     renderTables();
+
+    Promise.allSettled([
+      syncOrdersFromDb().then(() => {
+        renderOrders();
+        updateMetrics();
+      }),
+      syncMenusFromDb().then(() => {
+        renderMenus();
+        updateMetrics();
+      }),
+      syncSettingsFromDb().then(() => {
+        renderParkiranPreview();
+      }),
+    ]).then(() => {
+      syncTablesFromDb().then(() => {
+        renderTables();
+        updateMetrics();
+      });
+    });
   });
 })();
