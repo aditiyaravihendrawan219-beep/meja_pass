@@ -108,3 +108,16 @@ FROM admins;
 DROP TABLE admins;
 
 ALTER TABLE admins_new RENAME TO admins;
+
+CREATE TABLE IF NOT EXISTS menu_images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    menu_id INTEGER NOT NULL,
+    image_url TEXT NOT NULL DEFAULT '',
+    provider TEXT NOT NULL DEFAULT 'gdrive',
+    is_primary INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (menu_id) REFERENCES menu_items(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_menu_images_menu_id ON menu_images(menu_id);

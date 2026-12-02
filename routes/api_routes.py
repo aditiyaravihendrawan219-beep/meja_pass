@@ -2,6 +2,7 @@ import os
 import re
 import time
 import random
+from functools import wraps
 from flask import Blueprint, request, jsonify, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from db import get_db
@@ -19,6 +20,83 @@ def normalize_drive_url(url: str) -> str:
     return raw
 
 
+def _detect_provider(url: str) -> str:
+    low = (url or "").strip().lower()
+    if "drive.google.com" in low or "googleusercontent.com" in low:
+        return "gdrive"
+    return "external"
+
+
+def _ensure_menu_images_table(db):
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS menu_images (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            menu_id INTEGER NOT NULL,
+            image_url TEXT NOT NULL DEFAULT '',
+            provider TEXT NOT NULL DEFAULT 'gdrive',
+            is_primary INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (menu_id) REFERENCES menu_items(id) ON DELETE CASCADE
+        )
+        """
+    )
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_menu_images_menu_id ON menu_images(menu_id)"
+    )
+
+
+def _sync_primary_menu_image(db, menu_id: int, image_url: str):
+    _ensure_menu_images_table(db)
+    clean_url = (image_url or "").strip()
+    if not clean_url:
+        db.execute(
+            "DELETE FROM menu_images WHERE menu_id = ? AND is_primary = 1",
+            (menu_id,),
+        )
+        return
+
+    provider = _detect_provider(clean_url)
+    existing = db.query(
+        "SELECT id FROM menu_images WHERE menu_id = ? AND is_primary = 1 LIMIT 1",
+        (menu_id,),
+    )
+    if existing:
+        db.execute(
+            """
+            UPDATE menu_images
+            SET image_url = ?, provider = ?, updated_at = datetime('now')
+            WHERE id = ?
+            """,
+            (clean_url, provider, existing[0]["id"]),
+        )
+    else:
+        db.execute(
+            """
+            INSERT INTO menu_images (menu_id, image_url, provider, is_primary)
+            VALUES (?, ?, ?, 1)
+            """,
+            (menu_id, clean_url, provider),
+        )
+
+
+def _ensure_waitlist_table(db):
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS waitlist (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_name TEXT NOT NULL,
+            pax INTEGER NOT NULL DEFAULT 2,
+            customer_wa TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'waiting',
+            assigned_table INTEGER,
+            created_at TEXT DEFAULT (datetime('now'))
+        )
+        """
+    )
+
+
 def _get_settings(db) -> dict:
     rows = db.query("SELECT * FROM settings WHERE id = 1")
     if rows:
@@ -32,6 +110,21 @@ def _get_settings(db) -> dict:
         ),
     )
     return db.query("SELECT * FROM settings WHERE id = 1")[0]
+
+
+def staff_api_required(allowed_roles=None):
+    def decorator(f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            staff = session.get("staff")
+            role = ((staff or {}).get("role") or session.get("admin_role") or "").strip().lower()
+            if not staff and not session.get("admin_email"):
+                return jsonify({"error": "Sesi staf tidak ditemukan. Silakan login terlebih dahulu."}), 401
+            if allowed_roles and role and role not in allowed_roles:
+                return jsonify({"error": "Akses ditolak untuk peran ini."}), 403
+            return f(*args, **kwargs)
+        return wrapper
+    return decorator
 
 
 @api_bp.route("/gate-status", methods=["GET"])
@@ -67,6 +160,7 @@ def list_tables():
 
 
 @api_bp.route("/tables/<int:table_no>/status", methods=["PATCH"])
+@staff_api_required(["lapangan", "kasir", "kepala_admin", "owner"])
 def update_table_status(table_no: int):
     data = request.get_json(silent=True) or {}
     new_status = (data.get("status") or "").strip().lower()
@@ -89,6 +183,7 @@ def update_table_status(table_no: int):
 
 
 @api_bp.route("/tables/reset", methods=["POST"])
+@staff_api_required(["lapangan", "kasir", "kepala_admin", "owner"])
 def reset_all_tables():
     db = get_db()
     try:
@@ -107,7 +202,24 @@ def list_menus():
 
     db = get_db()
     try:
-        rows = db.query("SELECT * FROM menu_items ORDER BY id ASC")
+        _ensure_menu_images_table(db)
+        rows = db.query(
+            """
+            SELECT
+                m.id,
+                m.name,
+                m.category,
+                m.price,
+                m.is_available,
+                COALESCE(NULLIF(mi.image_url, ''), m.image_url, '') AS image_url,
+                COALESCE(mi.provider, '') AS image_provider,
+                m.created_at
+            FROM menu_items m
+            LEFT JOIN menu_images mi
+                ON mi.menu_id = m.id AND mi.is_primary = 1
+            ORDER BY m.id ASC
+            """
+        )
         if category and category.lower() != "semua":
             rows = [r for r in rows if r["category"].lower() == category.lower()]
         if only_available:
@@ -120,6 +232,7 @@ def list_menus():
 
 
 @api_bp.route("/menus", methods=["POST"])
+@staff_api_required(["kasir", "kepala_admin", "owner"])
 def create_menu():
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
@@ -137,13 +250,31 @@ def create_menu():
             "INSERT INTO menu_items (name, category, price, is_available, image_url) VALUES (?, ?, ?, ?, ?)",
             (name, category, price, is_available, image_url),
         )
-        item = db.query("SELECT * FROM menu_items WHERE id = ?", (new_id,))[0]
+        _sync_primary_menu_image(db, new_id, image_url)
+        item = db.query(
+            """
+            SELECT
+                m.id,
+                m.name,
+                m.category,
+                m.price,
+                m.is_available,
+                COALESCE(NULLIF(mi.image_url, ''), m.image_url, '') AS image_url,
+                m.created_at
+            FROM menu_items m
+            LEFT JOIN menu_images mi
+                ON mi.menu_id = m.id AND mi.is_primary = 1
+            WHERE m.id = ?
+            """,
+            (new_id,),
+        )[0]
         return jsonify({"menu": item}), 201
     finally:
         db.close()
 
 
 @api_bp.route("/menus/<int:menu_id>", methods=["PATCH"])
+@staff_api_required(["kasir", "kepala_admin", "owner"])
 def update_menu(menu_id: int):
     data = request.get_json(silent=True) or {}
     db = get_db()
@@ -167,19 +298,38 @@ def update_menu(menu_id: int):
             "UPDATE menu_items SET name = ?, category = ?, price = ?, is_available = ?, image_url = ? WHERE id = ?",
             (name, category, price, is_available, image_url, menu_id),
         )
-        updated = db.query("SELECT * FROM menu_items WHERE id = ?", (menu_id,))[0]
+        _sync_primary_menu_image(db, menu_id, image_url)
+        updated = db.query(
+            """
+            SELECT
+                m.id,
+                m.name,
+                m.category,
+                m.price,
+                m.is_available,
+                COALESCE(NULLIF(mi.image_url, ''), m.image_url, '') AS image_url,
+                m.created_at
+            FROM menu_items m
+            LEFT JOIN menu_images mi
+                ON mi.menu_id = m.id AND mi.is_primary = 1
+            WHERE m.id = ?
+            """,
+            (menu_id,),
+        )[0]
         return jsonify({"menu": updated})
     finally:
         db.close()
 
 
 @api_bp.route("/menus/<int:menu_id>", methods=["DELETE"])
+@staff_api_required(["kasir", "kepala_admin", "owner"])
 def delete_menu(menu_id: int):
     db = get_db()
     try:
         rows = db.query("SELECT id FROM menu_items WHERE id = ?", (menu_id,))
         if not rows:
             return jsonify({"error": "Menu tidak ditemukan"}), 404
+        db.execute("DELETE FROM menu_images WHERE menu_id = ?", (menu_id,))
         db.execute("DELETE FROM menu_items WHERE id = ?", (menu_id,))
         return jsonify({"deleted": True, "id": menu_id})
     finally:
@@ -315,6 +465,7 @@ def create_order():
 
 
 @api_bp.route("/orders/confirm-payment", methods=["POST"])
+@staff_api_required(["kasir", "kepala_admin", "owner"])
 def confirm_order_payment():
     data = request.get_json(silent=True) or {}
     code = (data.get("code") or data.get("barcode_code") or data.get("invoice_code") or "").strip().upper()
@@ -348,6 +499,7 @@ def confirm_order_payment():
 
 
 @api_bp.route("/orders/<int:order_id>/kitchen-status", methods=["PATCH"])
+@staff_api_required(["dapur", "kasir", "kepala_admin", "owner"])
 def update_kitchen_status(order_id: int):
     data = request.get_json(silent=True) or {}
     kitchen_status = (data.get("kitchen_status") or "").strip().lower()
@@ -371,6 +523,7 @@ def update_kitchen_status(order_id: int):
 def list_waitlist():
     db = get_db()
     try:
+        _ensure_waitlist_table(db)
         rows = db.query("SELECT * FROM waitlist WHERE status = 'waiting' ORDER BY id ASC")
         return jsonify({"waitlist": rows})
     finally:
@@ -378,6 +531,7 @@ def list_waitlist():
 
 
 @api_bp.route("/waitlist", methods=["POST"])
+@staff_api_required(["lapangan", "kasir", "kepala_admin", "owner"])
 def add_waitlist():
     data = request.get_json(silent=True) or {}
     customer_name = (data.get("customer_name") or "").strip()
@@ -389,6 +543,7 @@ def add_waitlist():
 
     db = get_db()
     try:
+        _ensure_waitlist_table(db)
         new_id = db.execute(
             "INSERT INTO waitlist (customer_name, pax, customer_wa, status) VALUES (?, ?, ?, 'waiting')",
             (customer_name, pax, customer_wa),
@@ -400,12 +555,14 @@ def add_waitlist():
 
 
 @api_bp.route("/waitlist/<int:wl_id>/assign", methods=["POST"])
+@staff_api_required(["lapangan", "kasir", "kepala_admin", "owner"])
 def assign_waitlist(wl_id: int):
     data = request.get_json(silent=True) or {}
     req_table = data.get("table_number")
 
     db = get_db()
     try:
+        _ensure_waitlist_table(db)
         wl_rows = db.query("SELECT * FROM waitlist WHERE id = ? AND status = 'waiting'", (wl_id,))
         if not wl_rows:
             return jsonify({"error": "Antrean waiting list tidak ditemukan"}), 404
@@ -433,9 +590,11 @@ def assign_waitlist(wl_id: int):
 
 
 @api_bp.route("/waitlist/<int:wl_id>/cancel", methods=["POST"])
+@staff_api_required(["lapangan", "kasir", "kepala_admin", "owner"])
 def cancel_waitlist(wl_id: int):
     db = get_db()
     try:
+        _ensure_waitlist_table(db)
         db.execute("UPDATE waitlist SET status = 'cancelled' WHERE id = ?", (wl_id,))
         return jsonify({"cancelled": True, "id": wl_id})
     finally:

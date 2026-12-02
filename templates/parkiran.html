@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEJAPASS — Layar Depan Parkiran</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .gate-green {
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 85%, rgba(6, 78, 59, 0.45), transparent 45%),
+        linear-gradient(145deg, #059669 0%, #047857 55%, #065f46 100%);
+    }
+    .gate-red {
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 85%, rgba(69, 10, 10, 0.5), transparent 45%),
+        linear-gradient(145deg, #dc2626 0%, #b91c1c 55%, #7f1d1d 100%);
+    }
+  </style>
+</head>
+<body id="parkiran-screen" class="gate-green min-h-screen w-screen overflow-hidden text-white flex flex-col justify-between transition-colors duration-500 select-none">
+  <!-- HEADER ATAS -->
+  <header class="w-full px-6 sm:px-10 pt-6 sm:pt-8">
+    <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-black/25 border border-white/20 text-2xl font-black shadow-lg">
+          M
+        </span>
+        <div>
+          <div id="pk-store-name" class="text-2xl sm:text-3xl font-black tracking-tight leading-none">
+            MEJAPASS
+          </div>
+          <p class="text-xs sm:text-sm font-bold uppercase tracking-widest text-white/80 mt-1">
+            Display Area Parkiran &amp; Antrean Masuk
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="pk-badge" class="rounded-full bg-black/25 border border-white/25 px-4 py-1.5 text-xs sm:text-sm font-black tracking-wider uppercase">
+          HIJAU • BISA MAKAN DI TEMPAT
+        </span>
+        <span id="pk-clock" class="rounded-full bg-white/15 border border-white/20 px-4 py-1.5 text-xs sm:text-sm font-extrabold tabular-nums">
+          --:--:--
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA LAYAR PENUH -->
+  <main class="w-full px-6 sm:px-10 my-auto py-8">
+    <div class="mx-auto max-w-7xl space-y-8">
+      <div class="space-y-4">
+        <p class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.22em] text-white/80">
+          Status Ketersediaan Tempat Duduk
+        </p>
+        <h1 id="pk-headline" class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.06] drop-shadow-sm">
+          BISA MAKAN DI TEMPAT
+        </h1>
+        <p id="pk-subtext" class="max-w-4xl text-lg sm:text-2xl font-semibold text-white/95 leading-relaxed">
+          Silakan masuk &amp; scan QR di meja kosong.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <div class="rounded-3xl bg-black/20 border border-white/20 backdrop-blur-xs p-6 sm:p-8 shadow-xl">
+          <span class="block text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white/75">
+            Meja Kosong Saat Ini
+          </span>
+          <div id="pk-empty-tables" class="mt-2 text-3xl sm:text-5xl font-black tabular-nums">
+            -- / 30 Meja
+          </div>
+        </div>
+
+        <div class="rounded-3xl bg-black/20 border border-white/20 backdrop-blur-xs p-6 sm:p-8 shadow-xl">
+          <span class="block text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white/75">
+            Status &amp; Perkiraan Parkiran
+          </span>
+          <div id="pk-parking-info" class="mt-2 text-3xl sm:text-5xl font-black tabular-nums">
+            Longgar (±18)
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER BAWAH -->
+  <footer class="w-full px-6 sm:px-10 pb-6 sm:pb-8">
+    <div class="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-4 text-xs sm:text-sm font-bold text-white/85">
+      <span id="pk-footer-note">Terima kasih telah berkunjung ke MEJAPASS.</span>
+      <span id="pk-sync-status">Sinkronisasi otomatis aktif</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "mejapass_parkiran_display_v1";
+
+      function updateClock() {
+        const el = document.getElementById("pk-clock");
+        if (!el) return;
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString("id-ID", { hour12: false });
+      }
+
+      function readSavedDisplayMeta() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function applyGateUi(gateData) {
+        const meta = readSavedDisplayMeta();
+        const isGreen = Boolean(gateData.can_dine_in);
+        const body = document.getElementById("parkiran-screen");
+        const badge = document.getElementById("pk-badge");
+        const headline = document.getElementById("pk-headline");
+        const subtext = document.getElementById("pk-subtext");
+        const emptyEl = document.getElementById("pk-empty-tables");
+        const parkEl = document.getElementById("pk-parking-info");
+        const storeEl = document.getElementById("pk-store-name");
+        const footerEl = document.getElementById("pk-footer-note");
+        const syncEl = document.getElementById("pk-sync-status");
+
+        if (body) {
+          body.classList.remove("gate-green", "gate-red");
+          body.classList.add(isGreen ? "gate-green" : "gate-red");
+        }
+        if (storeEl && gateData.store_name) {
+          storeEl.textContent = gateData.store_name;
+        }
+        if (badge) {
+          badge.textContent = isGreen
+            ? "HIJAU • BISA MAKAN DI TEMPAT"
+            : "MERAH • FULL / PENUH";
+        }
+        if (headline) {
+          headline.textContent =
+            meta.welcomeText ||
+            (isGreen ? "BISA MAKAN DI TEMPAT" : "FULL / PENUH");
+        }
+        if (subtext) {
+          subtext.textContent =
+            meta.announcement ||
+            (isGreen
+              ? "Silakan masuk & scan QR di meja kosong."
+              : "Mohon maaf, area makan sedang penuh atau diprioritaskan untuk take away.");
+        }
+        if (emptyEl) {
+          const emptyCount = Number(gateData.empty_count ?? 0);
+          const totalTables = Number(gateData.total_tables ?? 30);
+          emptyEl.textContent = `${emptyCount} / ${totalTables} Meja`;
+        }
+        if (parkEl) {
+          const pStatus = meta.parkiranStatus || (isGreen ? "Longgar" : "Padat");
+          const pSlots = meta.parkiranSlots !== undefined && meta.parkiranSlots !== "" ? ` (±${meta.parkiranSlots})` : "";
+          parkEl.textContent = `${pStatus}${pSlots}`;
+        }
+        if (footerEl && gateData.wa_footer) {
+          footerEl.textContent = gateData.wa_footer;
+        }
+        if (syncEl) {
+          const now = new Date().toLocaleTimeString("id-ID", { hour12: false });
+          syncEl.textContent = `Terakhir diperbarui ${now}`;
+        }
+      }
+
+      async function refreshGateStatus() {
+        try {
+          const res = await fetch("/api/gate-status", { cache: "no-store" });
+          const data = await res.json();
+          if (res.ok && data) {
+            applyGateUi(data);
+          }
+        } catch (err) {
+          const syncEl = document.getElementById("pk-sync-status");
+          if (syncEl) syncEl.textContent = "Menunggu koneksi server...";
+        }
+      }
+
+      updateClock();
+      setInterval(updateClock, 1000);
+      refreshGateStatus();
+      setInterval(refreshGateStatus, 5000);
+      window.addEventListener("storage", refreshGateStatus);
+    })();
+  </script>
+</body>
+</html>

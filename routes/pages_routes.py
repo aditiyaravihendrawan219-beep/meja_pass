@@ -70,7 +70,7 @@ def login_required(allowed_roles=None):
                 role_hint = allowed_roles[0] if allowed_roles else "kasir"
                 return redirect(url_for("pages.admin_login_page", role=role_hint))
 
-            # Sesi tetap dipakai, namun role-nya disegarkan dari database agar langsung sinkron
+            # Segarkan role dari database agar perubahan hak akses langsung berlaku
             db = get_db()
             try:
                 _ensure_system_tables(db)
@@ -98,7 +98,7 @@ def login_required(allowed_roles=None):
             session["staff"] = staff
 
             if allowed_roles and effective_role not in allowed_roles:
-                flash("Halaman Pengaturan hanya dapat diakses oleh Kepala Admin atau Owner.", "error")
+                flash("Anda tidak memiliki hak akses ke halaman tersebut.", "error")
                 return redirect(ROLE_REDIRECT.get(effective_role, "/admin/login"))
             return f(*args, **kwargs)
         return wrapper
@@ -149,7 +149,7 @@ def admin_login_page():
     if not rows:
         return render_template(
             "admin_login.html",
-            error="Email staf belum terdaftar di Turso Cloud. Silakan Buat Akun Staf terlebih dahulu.",
+            error="Email staf belum terdaftar. Silakan Buat Akun Staf terlebih dahulu.",
             email=email,
             role=role,
             mode="login",
@@ -169,12 +169,13 @@ def admin_login_page():
     if email in _get_owner_emails() and effective_role not in PRIVILEGED_ROLES:
         effective_role = "owner"
 
+    # Staf operasional hanya boleh login sesuai role aslinya
     if effective_role not in PRIVILEGED_ROLES and effective_role != role:
         return render_template(
             "admin_login.html",
-            error=f"Email ini terdaftar sebagai {effective_role.upper()}, bukan {role.upper()}.",
+            error=f"Akun ini terdaftar sebagai {effective_role.upper()}, tidak diizinkan masuk ke akses {role.upper()}.",
             email=email,
-            role=effective_role,
+            role=role,
             mode="login",
         )
 
@@ -185,7 +186,11 @@ def admin_login_page():
         "role": effective_role,
         "can_manage_settings": effective_role in PRIVILEGED_ROLES,
     }
-    return redirect(ROLE_REDIRECT[effective_role])
+
+    # Owner & Kepala Admin bisa masuk ke halaman sesuai tab yang dipilih
+    if effective_role in PRIVILEGED_ROLES and role in ROLE_REDIRECT:
+        return redirect(ROLE_REDIRECT[role])
+    return redirect(ROLE_REDIRECT.get(effective_role, "/admin"))
 
 
 @pages_bp.route("/admin/register", methods=["POST"])
@@ -307,7 +312,7 @@ def admin_pengaturan_page():
                         """,
                         (key, val),
                     )
-                flash("Pengaturan kedai berhasil disimpan ke Turso Cloud.", "success")
+                flash("Pengaturan kedai berhasil disimpan.", "success")
 
             elif action == "update_role":
                 try:
@@ -339,11 +344,12 @@ def admin_pengaturan_page():
                     flash("Akun staf berhasil dihapus.", "success")
 
             elif action == "delete_order":
-                if current_staff.get("role") != "owner":
+                if (current_staff.get("role") or "").strip().lower() != "owner":
                     flash("Hanya Owner yang dapat menghapus nota secara permanen dari database.", "error")
                 else:
+                    raw_order_id = (request.form.get("order_id") or "").strip()
                     try:
-                        order_id = int(request.form.get("order_id") or 0)
+                        order_id = int(raw_order_id)
                     except ValueError:
                         order_id = 0
 
@@ -358,6 +364,7 @@ def admin_pengaturan_page():
                             flash("Nota tidak ditemukan atau sudah dihapus.", "error")
                         else:
                             target = target_orders[0]
+                            inv_code = target.get("invoice_code") or f"#{order_id}"
                             db.execute("DELETE FROM order_items WHERE order_id = ?", (order_id,))
                             db.execute("DELETE FROM orders WHERE id = ?", (order_id,))
 
@@ -373,7 +380,7 @@ def admin_pengaturan_page():
                                         (tbl_no,),
                                     )
 
-                            flash(f"Nota {target['invoice_code']} berhasil dihapus permanen dari database.", "success")
+                            flash(f"Nota {inv_code} berhasil dihapus permanen dari database.", "success")
 
         staff_list = db.query(
             "SELECT id, email, display_name, role, created_at FROM admins ORDER BY id ASC"
@@ -405,12 +412,16 @@ def admin_pengaturan_page():
 
 
 @pages_bp.route("/lapangan")
-@login_required(["lapangan", "kasir", "kepala_admin", "owner"])
+@login_required(["lapangan", "kepala_admin", "owner"])
 def dashboard_lapangan():
     return render_template("admin_lapangan.html", staff=session["staff"])
 
 
 @pages_bp.route("/dapur")
-@login_required(["dapur", "kasir", "kepala_admin", "owner"])
+@login_required(["dapur", "kepala_admin", "owner"])
 def dashboard_dapur():
     return render_template("dapur.html", staff=session["staff"])
+
+@pages_bp.route("/parkiran", methods=["GET"])
+def parkiran_display_page():
+    return render_template("parkiran.html")
