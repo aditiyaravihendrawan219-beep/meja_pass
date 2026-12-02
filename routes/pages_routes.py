@@ -338,9 +338,57 @@ def admin_pengaturan_page():
                     db.execute("DELETE FROM admins WHERE id = ?", (target_id,))
                     flash("Akun staf berhasil dihapus.", "success")
 
+            elif action == "delete_order":
+                if current_staff.get("role") != "owner":
+                    flash("Hanya Owner yang dapat menghapus nota secara permanen dari database.", "error")
+                else:
+                    try:
+                        order_id = int(request.form.get("order_id") or 0)
+                    except ValueError:
+                        order_id = 0
+
+                    if order_id <= 0:
+                        flash("ID nota tidak valid.", "error")
+                    else:
+                        target_orders = db.query(
+                            "SELECT id, invoice_code, table_number FROM orders WHERE id = ? LIMIT 1",
+                            (order_id,),
+                        )
+                        if not target_orders:
+                            flash("Nota tidak ditemukan atau sudah dihapus.", "error")
+                        else:
+                            target = target_orders[0]
+                            db.execute("DELETE FROM order_items WHERE order_id = ?", (order_id,))
+                            db.execute("DELETE FROM orders WHERE id = ?", (order_id,))
+
+                            tbl_no = target.get("table_number")
+                            if tbl_no:
+                                remaining = db.query(
+                                    "SELECT id FROM orders WHERE table_number = ? LIMIT 1",
+                                    (tbl_no,),
+                                )
+                                if not remaining:
+                                    db.execute(
+                                        "UPDATE tables SET status = 'empty' WHERE table_number = ?",
+                                        (tbl_no,),
+                                    )
+
+                            flash(f"Nota {target['invoice_code']} berhasil dihapus permanen dari database.", "success")
+
         staff_list = db.query(
             "SELECT id, email, display_name, role, created_at FROM admins ORDER BY id ASC"
         )
+        orders_list = []
+        if session["staff"].get("role") == "owner":
+            orders_list = db.query(
+                """
+                SELECT id, invoice_code, table_number, customer_name, payment_method,
+                       payment_status, total_amount, created_at
+                FROM orders
+                ORDER BY id DESC
+                LIMIT 100
+                """
+            )
         store_settings = _load_store_settings(db)
     finally:
         db.close()
@@ -350,6 +398,7 @@ def admin_pengaturan_page():
         "admin_pengaturan.html",
         staff=session["staff"],
         staff_list=staff_list,
+        orders_list=orders_list,
         settings=store_settings,
         current_token=current_token,
     )
