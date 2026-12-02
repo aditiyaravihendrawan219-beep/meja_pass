@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 {% extends "base.html" %}
 {% block title %}MEJAPASS — Dashboard Admin Lapangan{% endblock %}
 
@@ -222,3 +223,715 @@
 
 <script src="{{ url_for('static', filename='js/admin_lapangan.js') }}"></script>
 {% endblock %}
+=======
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEJAPASS - Dashboard Admin Lapangan</title>
+    <!-- Menggunakan Google Fonts Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f8;
+            color: #1e293b;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+
+        /* ================= SIDEBAR MENU (GAMBAR 2) ================= */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 998;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 280px;
+            height: 100%;
+            background-color: #780606; /* Merah Maroon gelap sesuai gambar 2 */
+            color: #ffffff;
+            z-index: 999;
+            padding: 50px 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: left 0.3s ease;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.25);
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .avatar-circle {
+            width: 115px;
+            height: 115px;
+            border-radius: 50%;
+            background-color: #d9d9d9;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .sidebar-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 8px 20px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* ================= TOP NAVBAR ================= */
+        .navbar {
+            background-color: #ffffff;
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .hamburger-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px;
+        }
+
+        .hamburger-btn span {
+            display: block;
+            width: 26px;
+            height: 3px;
+            background-color: #111827;
+            border-radius: 2px;
+        }
+
+        .welcome-text h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .welcome-text p {
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        .nav-center {
+            flex: 1;
+            max-width: 340px;
+            margin: 0 20px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background-color: #f3f4f6;
+            border-radius: 20px;
+            padding: 8px 16px;
+            gap: 8px;
+        }
+
+        .search-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            font-size: 12px;
+            color: #374151;
+        }
+
+        .brand-logo {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-logo .meja {
+            color: #374151;
+        }
+
+        .brand-logo .pass {
+            color: #dc2626;
+        }
+
+        /* ================= MAIN CONTAINER ================= */
+        .container {
+            max-width: 1050px;
+            margin: 28px auto;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .card {
+            background-color: #ffffff;
+            border-radius: 18px;
+            padding: 24px 28px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+        }
+
+        /* ================= SECTION 1: KONTROL STATUS MEJA ================= */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-title h3 {
+            font-size: 17px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .card-title p {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .dot.kosong { background-color: #0d9488; }
+        .dot.terisi { background-color: #dc2626; }
+        .dot.nonaktif { background-color: #eab308; }
+
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+        }
+
+        .table-btn {
+            border-radius: 10px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+            border: 1px solid transparent;
+        }
+
+        .table-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+
+        .table-btn .table-num {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .table-btn .table-status {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Status Colors */
+        .table-btn.kosong {
+            background-color: #f0fdfa;
+            border-color: #ccfbf1;
+            color: #0f766e;
+        }
+
+        .table-btn.terisi {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+
+        .table-btn.nonaktif {
+            background-color: #fefce8;
+            border-color: #fef08a;
+            color: #ca8a04;
+        }
+
+        /* ================= SECTION 2: ANTREAN TUNGGU ================= */
+        .waiting-tag {
+            font-size: 10px;
+            font-weight: 700;
+            color: #d97706;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .queue-form-box {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 18px 22px;
+            margin-top: 14px;
+        }
+
+        .queue-form-box h4 {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: #111827;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .input-row input[type="text"] {
+            flex: 3;
+            background-color: #d1d5db;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #1f2937;
+            outline: none;
+        }
+
+        .input-row input[type="number"] {
+            flex: 1;
+            background-color: #d1d5db;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            text-align: center;
+            color: #1f2937;
+            outline: none;
+        }
+
+        .btn-add-queue {
+            width: 100%;
+            background-color: #e60000;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 11px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-add-queue:hover {
+            background-color: #cc0000;
+        }
+
+        .queue-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .queue-item {
+            background-color: #d1d5db;
+            border-radius: 10px;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .queue-info h5 {
+            font-size: 13px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .queue-info span {
+            font-size: 11px;
+            color: #4b5563;
+        }
+
+        .queue-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .btn-assign {
+            background-color: #0d7a72;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 24px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-assign:hover {
+            background-color: #095c56;
+        }
+
+        .btn-remove {
+            background: none;
+            border: none;
+            color: #991b1b;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0 6px;
+        }
+
+        /* ================= BOTTOM WAVE FOOTER ================= */
+        .bottom-wave {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 75px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .tables-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .nav-center {
+                display: none;
+            }
+            .queue-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .queue-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR OVERLAY & MENU (GAMBAR 2) -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="avatar-circle">
+            <!-- Placeholder foto profil abu-abu sesuai desain -->
+        </div>
+        <div class="sidebar-name">Nama admin lapangan</div>
+        <button class="btn-logout" onclick="alert('Anda telah keluar dari sistem.')">Keluar</button>
+    </aside>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+        <div class="nav-left">
+            <button class="hamburger-btn" onclick="toggleSidebar()" title="Buka Menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <div class="welcome-text">
+                <h2>Selamat datang kembali</h2>
+                <p>Kelola status meja & antrean pelanggan</p>
+            </div>
+        </div>
+
+        <div class="nav-center">
+            <div class="search-box">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="Cari nomor meja..." onkeyup="filterTables()">
+            </div>
+        </div>
+
+        <div class="brand-logo">
+            <span class="meja">MEJA</span><span class="pass">PASS</span>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="container">
+
+        <!-- CARD 1: KONTROL STATUS MEJA 01 - 30 -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <h3>Kontrol Status Meja 01 - 30</h3>
+                    <p>Klik nomor meja untuk mengubah status (otomatis update layar parkiran)</p>
+                </div>
+                <div class="legend">
+                    <div class="legend-item"><span class="dot kosong"></span> kosong</div>
+                    <div class="legend-item"><span class="dot terisi"></span> terisi</div>
+                    <div class="legend-item"><span class="dot nonaktif"></span> nonaktif</div>
+                </div>
+            </div>
+
+            <div class="tables-grid" id="tablesGrid">
+                <!-- Grid meja M01 - M30 akan digenerate otomatis via JS -->
+            </div>
+        </section>
+
+        <!-- CARD 2: ANTREAN TUNGGU & ARAHAN MEJA -->
+        <section class="card">
+            <span class="waiting-tag">waiting list</span>
+            <h3 style="font-size: 16px; font-weight: 700; margin-top: 2px;">Antrean Tunggu & Arahan Meja</h3>
+
+            <div class="queue-form-box">
+                <h4>Catat Pelanggan Menunggu Meja</h4>
+                <div class="input-row">
+                    <input type="text" id="custName" placeholder="Nama Pelanggan">
+                    <input type="number" id="custPax" value="2" min="1" max="20">
+                </div>
+                <button class="btn-add-queue" onclick="addQueue()">+ Masukkan Ke Daftar Tunggu</button>
+            </div>
+
+            <div class="queue-list-header">
+                <span>Daftar Menunggu Giliran</span>
+                <span id="queueCount">2 Antrean</span>
+            </div>
+
+            <div class="queue-list" id="queueList">
+                <!-- Daftar antrean akan dirender via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- AKSEN GELOMBANG MERAH DI BAGIAN BAWAH -->
+    <svg class="bottom-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path fill="#e60000" d="M0,30 C320,120 1120,0 1440,80 L1440,120 L0,120 Z"></path>
+    </svg>
+
+    <script>
+        // Data awal 30 meja (disesuaikan dengan warna di screenshot Figma)
+        const tablesData = Array.from({ length: 30 }, (_, i) => {
+            const num = String(i + 1).padStart(2, '0');
+            let status = 'kosong';
+            if (i + 1 === 4 || i + 1 === 30) status = 'terisi';
+            if (i + 1 === 7 || i + 1 === 12) status = 'nonaktif';
+            return { id: i + 1, code: `M${num}`, status: status };
+        });
+
+        // Data awal antrean
+        let queuesData = [
+            { id: 1, code: '#1-cempa', pax: 2 },
+            { id: 2, code: '#2-budi', pax: 4 }
+        ];
+
+        // Toggle Sidebar Menu
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        // Render Grid Meja
+        function renderTables(filterText = '') {
+            const grid = document.getElementById('tablesGrid');
+            grid.innerHTML = '';
+
+            tablesData
+                .filter(t => t.code.toLowerCase().includes(filterText.toLowerCase()))
+                .forEach(table => {
+                    const div = document.createElement('div');
+                    div.className = `table-btn ${table.status}`;
+                    div.onclick = () => cycleTableStatus(table.id);
+                    div.innerHTML = `
+                        <span class="table-num">${table.code}</span>
+                        <span class="table-status">${table.status}</span>
+                    `;
+                    grid.appendChild(div);
+                });
+
+            renderQueues();
+        }
+
+        // Ubah status meja saat diklik (kosong -> terisi -> nonaktif -> kosong)
+        function cycleTableStatus(id) {
+            const table = tablesData.find(t => t.id === id);
+            if (!table) return;
+
+            if (table.status === 'kosong') table.status = 'terisi';
+            else if (table.status === 'terisi') table.status = 'nonaktif';
+            else table.status = 'kosong';
+
+            renderTables(document.getElementById('searchInput').value);
+        }
+
+        // Pencarian Meja
+        function filterTables() {
+            const val = document.getElementById('searchInput').value;
+            renderTables(val);
+        }
+
+        // Cari meja kosong pertama untuk tombol "Arahkan ke Mxx"
+        function getNextAvailableTable() {
+            return tablesData.find(t => t.status === 'kosong');
+        }
+
+        // Render Daftar Antrean
+        function renderQueues() {
+            const list = document.getElementById('queueList');
+            const countLabel = document.getElementById('queueCount');
+            list.innerHTML = '';
+            countLabel.textContent = `${queuesData.length} Antrean`;
+
+            const emptyTables = tablesData.filter(t => t.status === 'kosong');
+
+            queuesData.forEach((q, idx) => {
+                const suggestedTable = emptyTables[idx] || emptyTables[0];
+                const btnLabel = suggestedTable ? `Arahkan ke ${suggestedTable.code}` : 'Meja Penuh';
+
+                const item = document.createElement('div');
+                item.className = 'queue-item';
+                item.innerHTML = `
+                    <div class="queue-info">
+                        <h5>${q.code}</h5>
+                        <span>Menunggu ${q.pax} orang</span>
+                    </div>
+                    <div class="queue-actions">
+                        <button class="btn-assign" onclick="assignTable(${q.id}, ${suggestedTable ? suggestedTable.id : 'null'})">
+                            ${btnLabel}
+                        </button>
+                        <button class="btn-remove" onclick="removeQueue(${q.id})" title="Hapus Antrean">✕</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Tambah Pelanggan ke Daftar Tunggu
+        function addQueue() {
+            const nameInput = document.getElementById('custName');
+            const paxInput = document.getElementById('custPax');
+            const name = nameInput.value.trim();
+            const pax = parseInt(paxInput.value) || 1;
+
+            if (!name) {
+                alert('Silakan masukkan nama pelanggan terlebih dahulu.');
+                return;
+            }
+
+            const nextNum = queuesData.length + 1;
+            queuesData.push({
+                id: Date.now(),
+                code: `#${nextNum}-${name.toLowerCase()}`,
+                pax: pax
+            });
+
+            nameInput.value = '';
+            paxInput.value = 2;
+            renderQueues();
+        }
+
+        // Arahkan Pelanggan ke Meja & Ubah Status Meja Jadi Terisi
+        function assignTable(queueId, tableId) {
+            if (!tableId) {
+                alert('Saat ini semua meja sedang terisi atau nonaktif.');
+                return;
+            }
+            const table = tablesData.find(t => t.id === tableId);
+            if (table) {
+                table.status = 'terisi';
+            }
+            queuesData = queuesData.filter(q => q.id !== queueId);
+            renderTables(document.getElementById('searchInput').value);
+        }
+
+        // Hapus Antrean
+        function removeQueue(queueId) {
+            queuesData = queuesData.filter(q => q.id !== queueId);
+            renderQueues();
+        }
+
+        // Inisialisasi awal
+        renderTables();
+    </script>
+</body>
+</html>
+>>>>>>> 54cb64b1ff657a67d1f6ac7023b54b70930738fc
