@@ -185,7 +185,7 @@
       </section>
     </div>
 
-    <!-- BAWAH: MANAJEMEN AKUN & ROLE STAF (TURSO CLOUD) -->
+    <!-- TENGAH: MANAJEMEN AKUN & ROLE STAF (TURSO CLOUD) -->
     <section class="rounded-[24px] border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
         <div>
@@ -260,7 +260,123 @@
         </table>
       </div>
     </section>
+
+    <!-- BAWAH: HAPUS NOTA PERMANEN DARI DATABASE (KHUSUS OWNER) -->
+    {% if staff.role == 'owner' %}
+    <section class="rounded-[24px] border border-red-200 bg-white p-5 sm:p-6 shadow-[0_12px_36px_rgba(15,23,42,0.05)] space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-red">Zona Pembersihan Database • Khusus Owner</span>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Hapus Nota / Pesanan dari Database</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Menghapus nota secara permanen beserta detail itemnya dari database (cocok untuk membersihkan data uji coba / salah input).
+          </p>
+        </div>
+        <span class="rounded-full bg-red-100 px-3 py-1 text-[10px] font-extrabold text-red-900 self-start sm:self-center">
+          Total Nota Tersimpan: {{ orders_list | length }}
+        </span>
+      </div>
+
+      {% if orders_list %}
+      <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-4">Invoice</th>
+              <th class="py-3 px-4">Meja &amp; Pemesan</th>
+              <th class="py-3 px-4">Total</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Hapus Permanen</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200/80 bg-white">
+            {% for o in orders_list %}
+            <tr class="hover:bg-red-50/40">
+              <td class="py-3 px-4 font-mono font-extrabold text-slate-900">
+                {{ o.invoice_code }}
+                <div class="text-[10px] font-normal text-slate-400">{{ o.created_at or '' }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-800">
+                  {{ 'Meja %02d' % o.table_number if o.table_number else 'Takeaway' }} • {{ o.customer_name or 'Tanpa Nama' }}
+                </div>
+                <div class="text-[11px] text-slate-500 uppercase">{{ o.payment_method or '-' }}</div>
+              </td>
+              <td class="py-3 px-4 font-extrabold text-slate-900">
+                Rp {{ "{:,}".format(o.total_amount or 0).replace(",", ".") }}
+              </td>
+              <td class="py-3 px-4">
+                {% if o.payment_status == 'paid' %}
+                  <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold uppercase text-emerald-800">LUNAS</span>
+                {% else %}
+                  <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold uppercase text-amber-800">{{ o.payment_status or 'pending' }}</span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button
+                  type="button"
+                  data-order-id="{{ o.id }}"
+                  data-invoice="{{ o.invoice_code }}"
+                  data-meta="{{ 'Meja %02d' % o.table_number if o.table_number else 'Takeaway' }} • {{ o.customer_name or 'Tanpa Nama' }}"
+                  data-total="Rp {{ '{:,}'.format(o.total_amount or 0).replace(',', '.') }}"
+                  class="btn-open-delete-order rounded-xl border border-red-200 bg-red-50 hover:bg-red-600 hover:text-white px-3 py-1.5 text-[11px] font-extrabold text-brand-red transition cursor-pointer"
+                >
+                  Hapus Nota
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs font-semibold text-slate-500">
+          Belum ada nota/pesanan yang tersimpan di database.
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
   </main>
+
+  <!-- MODAL KONFIRMASI HAPUS NOTA PERMANEN (KHUSUS OWNER) -->
+  {% if staff.role == 'owner' %}
+  <div id="delete-order-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md rounded-[24px] border border-red-200 bg-white p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span class="rounded-md bg-red-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-red">
+            Aksi Permanen • Khusus Owner
+          </span>
+          <h3 class="text-base font-black text-slate-900 mt-1.5">Hapus Nota dari Database?</h3>
+        </div>
+        <button type="button" id="btn-close-delete-modal" class="rounded-lg px-2 py-1 text-xs font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="rounded-2xl border border-red-100 bg-red-50/70 p-3.5 text-xs space-y-1">
+        <div class="font-mono font-extrabold text-slate-900" id="modal-order-invoice">-</div>
+        <div class="font-semibold text-slate-600" id="modal-order-meta">-</div>
+        <div class="font-extrabold text-brand-red" id="modal-order-total">-</div>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Data nota beserta item pesanannya akan dihapus permanen dan tidak bisa dikembalikan.
+      </p>
+
+      <form id="delete-order-form" method="POST" action="{{ url_for('pages.admin_pengaturan_page') }}" class="flex items-center justify-end gap-2 pt-1">
+        <input type="hidden" name="action" value="delete_order" />
+        <input type="hidden" name="order_id" id="modal-order-id" value="" />
+        <button type="button" id="btn-cancel-delete-modal" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 py-2 text-xs font-extrabold text-slate-700 cursor-pointer">
+          Batal
+        </button>
+        <button type="submit" class="rounded-xl bg-brand-red hover:bg-[#b80000] px-4 py-2 text-xs font-extrabold text-white shadow-xs cursor-pointer">
+          Ya, Hapus Permanen
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- FOOTER -->
   <footer class="maroon-panel text-white py-3.5 px-4 sm:px-8 mt-6 border-t-2 border-[#e60000]">
@@ -282,7 +398,42 @@
     inp.type = isHidden ? "text" : "password";
     this.textContent = isHidden ? "Sembunyikan" : "Tampilkan";
   });
+
+  (function () {
+    const modal = document.getElementById("delete-order-modal");
+    const form = document.getElementById("delete-order-form");
+    const inputId = document.getElementById("modal-order-id");
+    const elInvoice = document.getElementById("modal-order-invoice");
+    const elMeta = document.getElementById("modal-order-meta");
+    const elTotal = document.getElementById("modal-order-total");
+    const btnClose = document.getElementById("btn-close-delete-modal");
+    const btnCancel = document.getElementById("btn-cancel-delete-modal");
+
+    if (!modal || !form) return;
+
+    function openModal(btn) {
+      inputId.value = btn.dataset.orderId || "";
+      elInvoice.textContent = btn.dataset.invoice || "";
+      elMeta.textContent = btn.dataset.meta || "";
+      elTotal.textContent = btn.dataset.total || "";
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.querySelectorAll(".btn-open-delete-order").forEach((btn) => {
+      btn.addEventListener("click", () => openModal(btn));
+    });
+
+    btnClose?.addEventListener("click", closeModal);
+    btnCancel?.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+  })();
 </script>
 {% endblock %}
-```[cite: 12]
-
